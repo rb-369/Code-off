@@ -13,6 +13,7 @@ import { matchmakerService } from './services/matchmakerService';
 import { battleRoomManager } from './services/battleRoomManager';
 import { battleResolutionService } from './services/battleResolutionService';
 import { antiCheatService } from './services/antiCheatService';
+import { prisma } from '@code-off/db';
 
 dotenv.config();
 
@@ -53,9 +54,25 @@ app.use(
 app.use(express.json());
 
 // Health check endpoint
-app.get('/health', (_req: express.Request, res: express.Response) => {
+app.get('/health', async (_req: express.Request, res: express.Response) => {
+  let dbStatus = 'unconfigured';
+  let problemCount: number | undefined;
+
+  if (process.env.DATABASE_URL) {
+    try {
+      problemCount = await prisma.problem.count();
+      dbStatus = 'connected';
+    } catch (err: any) {
+      dbStatus = `error: ${err.message}`;
+    }
+  }
+
   res.json({
     status: 'ok',
+    database: {
+      status: dbStatus,
+      problemCount,
+    },
     timestamp: new Date().toISOString(),
   });
 });
