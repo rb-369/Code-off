@@ -105,7 +105,7 @@ export function setupBattleSockets(io: SocketIOServer): {
         const isRanked = payload?.isRanked !== undefined ? payload.isRanked : true;
         const preferredProblem = payload?.problemSlug
           ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
-          : payload?.preferredProblem;
+          : undefined;
 
         const player: QueuePlayer = {
           userId,
@@ -156,7 +156,7 @@ export function setupBattleSockets(io: SocketIOServer): {
 
         const preferredProblem = payload?.problemSlug
           ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
-          : payload?.preferredProblem;
+          : undefined;
 
         const host: QueuePlayer = {
           userId,
@@ -191,7 +191,7 @@ export function setupBattleSockets(io: SocketIOServer): {
 
         const preferredProblem = payload?.problemSlug
           ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
-          : payload?.preferredProblem;
+          : undefined;
 
         const guest: QueuePlayer = {
           userId,
