@@ -1,0 +1,152 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { ProblemData, SubmissionResult, OpponentTelemetry } from '@code-off/shared';
+import { OpponentHUD } from './OpponentHUD';
+import { ProblemPane } from './ProblemPane';
+import { CodeEditor, SUPPORTED_LANGUAGES, LanguageOption } from './CodeEditor';
+import { TestConsole } from './TestConsole';
+import { CONFIG_SUBMISSION_COOLDOWN_SEC } from '@code-off/shared';
+
+interface BattleArenaProps {
+  myUsername: string;
+  myTrophies: number;
+  myMmr: number;
+  myPassedCount: number;
+  myTotalCount: number;
+  myStrikes: number;
+  opponentUsername: string;
+  opponentTrophies: number;
+  opponentMmr: number;
+  opponentTelemetry: OpponentTelemetry;
+  startedAt: number;
+  deadlineAt: number;
+  timeLimitSec: number;
+  isRanked: boolean;
+  problem: ProblemData;
+  latestSubmission: SubmissionResult | null;
+  onSubmit: (languageId: number, code: string) => void;
+  onTyping: (isTyping: boolean) => void;
+  onExternalPaste: (text: string) => void;
+  onWindowBlur: () => void;
+}
+
+export const BattleArena: React.FC<BattleArenaProps> = ({
+  myUsername,
+  myTrophies,
+  myMmr,
+  myPassedCount,
+  myTotalCount,
+  myStrikes,
+  opponentUsername,
+  opponentTrophies,
+  opponentMmr,
+  opponentTelemetry,
+  startedAt,
+  deadlineAt,
+  timeLimitSec,
+  isRanked,
+  problem,
+  latestSubmission,
+  onSubmit,
+  onTyping,
+  onExternalPaste,
+  onWindowBlur,
+}) => {
+  const [selectedLanguage, setSelectedLanguage] = useState<LanguageOption>(
+    SUPPORTED_LANGUAGES[0] // Python 3
+  );
+
+  const [code, setCode] = useState<string>(() => {
+    return (problem as any)[selectedLanguage.starterKey] || problem.starterPython || '';
+  });
+
+  const [cooldownSec, setCooldownSec] = useState<number>(0);
+  const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+
+  // When problem or language changes, update starter code
+  useEffect(() => {
+    const starter = (problem as any)[selectedLanguage.starterKey] || '';
+    setCode(starter);
+  }, [problem, selectedLanguage]);
+
+  // Handle cooldown countdown
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const interval = setInterval(() => {
+      setCooldownSec((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownSec]);
+
+  // When a new submission result arrives, turn off evaluating flag
+  useEffect(() => {
+    if (latestSubmission) {
+      setIsEvaluating(false);
+    }
+  }, [latestSubmission]);
+
+  const handleSubmit = () => {
+    if (cooldownSec > 0 || isEvaluating) return;
+    setIsEvaluating(true);
+    setCooldownSec(CONFIG_SUBMISSION_COOLDOWN_SEC || 5);
+    onSubmit(selectedLanguage.id, code);
+  };
+
+  const handleRunSampleTests = () => {
+    handleSubmit();
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* 1. Top Fog-of-War Opponent HUD */}
+      <OpponentHUD
+        myUsername={myUsername}
+        myTrophies={myTrophies}
+        myMmr={myMmr}
+        myPassedCount={myPassedCount}
+        myTotalCount={myTotalCount}
+        myStrikes={myStrikes}
+        opponentUsername={opponentUsername}
+        opponentTrophies={opponentTrophies}
+        opponentMmr={opponentMmr}
+        opponentTelemetry={opponentTelemetry}
+        startedAt={startedAt}
+        deadlineAt={deadlineAt}
+        timeLimitSec={timeLimitSec}
+        isRanked={isRanked}
+      />
+
+      {/* 2. Split-Pane Arena (Problem Left vs Code Editor Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-[520px]">
+        {/* Left Pane: Problem Statement */}
+        <div className="h-full">
+          <ProblemPane problem={problem} />
+        </div>
+
+        {/* Right Pane: Monaco Editor */}
+        <div className="h-full flex flex-col">
+          <CodeEditor
+            problem={problem}
+            code={code}
+            selectedLanguage={selectedLanguage}
+            onChangeLanguage={setSelectedLanguage}
+            onChangeCode={setCode}
+            onTyping={onTyping}
+            onExternalPaste={onExternalPaste}
+            onWindowBlur={onWindowBlur}
+          />
+        </div>
+      </div>
+
+      {/* 3. Bottom Test Diagnostic Console */}
+      <TestConsole
+        onRunSampleTests={handleRunSampleTests}
+        onSubmitSolution={handleSubmit}
+        latestSubmission={latestSubmission}
+        isEvaluating={isEvaluating}
+        cooldownSec={cooldownSec}
+      />
+    </div>
+  );
+};
