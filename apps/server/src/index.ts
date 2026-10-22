@@ -4,6 +4,10 @@ import { Server as SocketIOServer } from 'socket.io';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { SOCKET_EVENTS } from '@code-off/shared';
+import { submissionRouter } from './routes/submissionRoutes';
+import { judgeService } from './services/judgeService';
+import { rateLimiter } from './services/submissionRateLimiter';
+import { ALLOWED_LANGUAGES, JUDGE_LIMITS } from './config/judgeConfig';
 
 dotenv.config();
 
@@ -28,6 +32,9 @@ app.get('/health', (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// REST API routes
+app.use('/api', submissionRouter);
 
 const server = http.createServer(app);
 
@@ -57,4 +64,13 @@ if (process.env.NODE_ENV !== 'test') {
   });
 }
 
-export { app, server, io };
+export {
+  app,
+  server,
+  io,
+  submissionRouter,
+  judgeService,
+  rateLimiter,
+  ALLOWED_LANGUAGES,
+  JUDGE_LIMITS,
+};
