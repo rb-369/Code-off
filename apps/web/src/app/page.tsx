@@ -6,16 +6,12 @@ import {
   CONFIG_SUBMISSION_COOLDOWN_SEC,
   CONFIG_MAX_SUBMISSIONS_PER_MATCH,
   GameMode,
-  AccountType,
   MatchStatus,
-  ResultVerdict,
-  SubmissionStatus,
 } from '@code-off/shared';
 import {
   Terminal,
   Cpu,
   Layers,
-  ShieldAlert,
   Zap,
   Activity,
   CheckCircle2,
