@@ -1,0 +1,58 @@
+import express from 'express';
+import http from 'http';
+import { Server as SocketIOServer } from 'socket.io';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { SOCKET_EVENTS } from '@code-off/shared';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_ORIGIN || '*',
+    methods: ['GET', 'POST'],
+    credentials: true,
+  })
+);
+app.use(express.json());
+
+// Health check endpoint
+app.get('/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+const server = http.createServer(app);
+
+const io = new SocketIOServer(server, {
+  cors: {
+    origin: process.env.CLIENT_ORIGIN || '*',
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
+});
+
+io.on('connection', (socket) => {
+  console.log(`[Socket.IO] Client connected: ${socket.id}`);
+
+  socket.on(SOCKET_EVENTS.JOIN_QUEUE, (data: unknown) => {
+    console.log(`[Socket.IO] ${SOCKET_EVENTS.JOIN_QUEUE} received:`, data);
+  });
+
+  socket.on('disconnect', (reason: string) => {
+    console.log(`[Socket.IO] Client disconnected (${socket.id}): ${reason}`);
+  });
+});
+
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(PORT, () => {
+    console.log(`[Server] Code Off API & Socket.IO running on port ${PORT}`);
+  });
+}
+
+export { app, server, io };

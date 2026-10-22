@@ -1,0 +1,13 @@
+# Subagent-Driven Development Progress Ledger
+
+## Plan: Milestone 1 — Core Real-Time 1v1 Arena
+Plan file: `docs/plans/milestone-1-plan.md`
+Base commit: `8b0e6a9`
+
+### Status Ledger
+- [ ] Task 1: Workspace & Monorepo Scaffolding
+- [ ] Task 2: Database & Prisma Setup
+- [ ] Task 3: Backend Judge0 Execution Service Module
+- [ ] Task 4: Real-time Battle Engine & Matchmaker
+- [ ] Task 5: Frontend Arcade Arena & Monaco Integration
+- [ ] Task 6: End-to-End Duel Validation

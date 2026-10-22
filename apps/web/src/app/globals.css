@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas-parchment: #FAF7EE;
+  --canvas-powder: #BAE6FD;
+  --brutal-black: #000000;
+  --brutal-lime: #DFFF4F;
+  --brutal-pink: #FFB7D5;
+  --brutal-mint: #BBF7D0;
+  --brutal-blue: #BAE6FD;
+  --brutal-white: #FFFFFF;
+}
+
+body {
+  background-color: var(--canvas-parchment);
+  color: var(--brutal-black);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  margin: 0;
+  padding: 0;
+}
+
+/* Hard Borders */
+.brutal-border {
+  border: 2px solid #000000;
+}
+.brutal-border-thick {
+  border: 3px solid #000000;
+}
+
+/* Zero-Blur Hard Geometric Shadows */
+.brutal-shadow {
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+.brutal-shadow-sm {
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+.brutal-shadow-lg {
+  box-shadow: 6px 6px 0px 0px #000000;
+}
+
+/* Tactile Click Depression Physics */
+.brutal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  border: 2px solid #000000;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  user-select: none;
+}
+
+.brutal-btn:hover {
+  transform: translate(-1px, -1px);
+}
+
+.brutal-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px 0px #000000 !important;
+}
+
+/* Button Variants */
+.brutal-btn-yellow {
+  background-color: #DFFF4F;
+  color: #000000;
+  box-shadow: 3px 3px 0px 0px #000000;
+}
+.brutal-btn-pink {
+  background-color: #FFB7D5;
+  color: #000000;
+  box-shadow: 3px 3px 0px 0px #000000;
+}
+.brutal-btn-blue {
+  background-color: #BAE6FD;
+  color: #000000;
+  box-shadow: 3px 3px 0px 0px #000000;
+}
+.brutal-btn-white {
+  background-color: #FFFFFF;
+  color: #000000;
+  box-shadow: 3px 3px 0px 0px #000000;
+}
+.brutal-btn-black {
+  background-color: #000000;
+  color: #DFFF4F;
+  box-shadow: 3px 3px 0px 0px #DFFF4F;
+}
+
+/* Highlighted Keyword Box (Field Guide Signature) */
+.brutal-highlight {
+  display: inline-block;
+  background-color: #DFFF4F;
+  color: #000000;
+  border: 1.5px solid #000000;
+  padding: 0.05rem 0.35rem;
+  font-weight: 900;
+  box-shadow: 1.5px 1.5px 0px 0px #000000;
+}
+.brutal-highlight-pink {
+  background-color: #FFB7D5;
+  box-shadow: 1.5px 1.5px 0px 0px #000000;
+}
+
+/* Status Badges */
+.brutal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  border: 1.5px solid #000000;
+}
+.brutal-badge-green {
+  background-color: #BBF7D0;
+  color: #000000;
+}
+.brutal-badge-yellow {
+  background-color: #DFFF4F;
+  color: #000000;
+}
+.brutal-badge-pink {
+  background-color: #FFB7D5;
+  color: #000000;
+}
+.brutal-badge-blue {
+  background-color: #BAE6FD;
+  color: #000000;
+}
+
+/* Input Fields */
+.brutal-input {
+  background-color: #FAF7EE;
+  border: 2px solid #000000;
+  border-radius: 2px;
+  color: #000000;
+  padding: 0.625rem 0.875rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  outline: none;
+  transition: all 0.15s ease;
+}
+.brutal-input:focus {
+  background-color: #FFFFFF;
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+/* Stepped Hardware Progress Bar */
+.brutal-progress {
+  width: 100%;
+  height: 1rem;
+  background-color: #FAF7EE;
+  border: 2px solid #000000;
+  padding: 2px;
+}
+.brutal-progress-fill {
+  height: 100%;
+  background-color: #DFFF4F;
+  border-right: 2px solid #000000;
+  transition: width 0.3s ease;
+}
