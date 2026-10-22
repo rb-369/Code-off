@@ -1,0 +1,205 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum AccountType {
+  GUEST
+  REGISTERED
+}
+
+enum GameMode {
+  CLASSIC_DUEL
+  BLITZ_BO3
+  GAUNTLET_RACE
+}
+
+enum MatchStatus {
+  PREPARING
+  ACTIVE
+  JUDGING
+  RECONNECTING
+  COMPLETED
+  FORFEITED
+  VOID_SYSTEM_OUTAGE
+}
+
+enum ResultVerdict {
+  PLAYER_A_WIN
+  PLAYER_B_WIN
+  DRAW
+  NO_CONTEST
+}
+
+enum SubmissionStatus {
+  QUEUED
+  RUNNING
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT_EXCEEDED
+  MEMORY_LIMIT_EXCEEDED
+  COMPILATION_ERROR
+  JUDGE_ERROR
+}
+
+model User {
+  id              String          @id @default(uuid())
+  username        String          @unique
+  email           String?         @unique
+  passwordHash    String?
+  avatarUrl       String?
+  accountType     AccountType     @default(GUEST)
+  trophies        Int             @default(0)
+  highestTrophies Int             @default(0)
+  mmr             Float           @default(1200.0)
+  sessionExpiry   DateTime?       // 24h TTL for guest accounts
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  queueEntry      MatchmakingQueue?
+  matchesAsA      Match[]         @relation("PlayerA")
+  matchesAsB      Match[]         @relation("PlayerB")
+  submissions     Submission[]
+  ratingLogs      RatingHistory[]
+
+  @@index([username])
+  @@index([mmr])
+}
+
+model MatchmakingQueue {
+  id              String          @id @default(uuid())
+  userId          String          @unique
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode            GameMode        @default(CLASSIC_DUEL)
+  isRanked        Boolean         @default(true)
+  mmr             Float
+  trophies        Int
+  queuedAt        DateTime        @default(now())
+
+  @@index([mode, isRanked, mmr])
+}
+
+model Problem {
+  id              String          @id @default(uuid())
+  slug            String          @unique
+  version         Int             @default(1)
+  title           String
+  difficulty      String          // "EASY" | "MEDIUM" | "HARD"
+  description     String          @db.Text
+  timeLimitSec    Float           @default(2.0)
+  memoryLimitMb   Int             @default(256)
+  
+  // Starters per language
+  starterPython   String          @db.Text
+  starterJs       String          @db.Text
+  starterCpp      String          @db.Text
+  starterJava     String          @db.Text
+  
+  // Test cases
+  sampleCases     Json            // Public tests [{input, expected}]
+  hiddenCases     Json            // Judge tests [{input, expected}]
+  
+  matches         Match[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([slug])
+  @@index([difficulty])
+}
+
+model Match {
+  id              String          @id @default(uuid())
+  mode            GameMode        @default(CLASSIC_DUEL)
+  isRanked        Boolean         @default(true)
+  status          MatchStatus     @default(PREPARING)
+  
+  // Players are always established when Match record is instantiated
+  playerAId       String
+  playerA         User            @relation("PlayerA", fields: [playerAId], references: [id])
+  playerBId       String
+  playerB         User            @relation("PlayerB", fields: [playerBId], references: [id])
+  
+  problemId       String
+  problem         Problem         @relation(fields: [problemId], references: [id])
+  
+  verdict         ResultVerdict?
+  winnerId        String?
+  
+  p1TrophyDelta   Int             @default(0)
+  p2TrophyDelta   Int             @default(0)
+  p1MmrDelta      Float           @default(0.0)
+  p2MmrDelta      Float           @default(0.0)
+  
+  p1Strikes       Int             @default(0)
+  p2Strikes       Int             @default(0)
+  
+  startedAt       DateTime?
+  deadlineAt      DateTime?       // Authoritative server deadline
+  endedAt         DateTime?
+  idempotencyKey  String          @unique
+  
+  submissions     Submission[]
+  telemetryLogs   TelemetryEvent[]
+  createdAt       DateTime        @default(now())
+
+  @@index([playerAId])
+  @@index([playerBId])
+  @@index([status])
+}
+
+model Submission {
+  id                String            @id @default(uuid())
+  idempotencyKey    String            @unique
+  matchId           String
+  match             Match             @relation(fields: [matchId], references: [id])
+  userId            String
+  user              User              @relation(fields: [userId], references: [id])
+  
+  languageId        Int               // Judge0 language ID
+  sourceCode        String            @db.Text
+  status            SubmissionStatus  @default(QUEUED)
+  passedCount       Int               @default(0)
+  totalCount        Int               @default(0)
+  failedCaseIndex   Int?              // Index of first failed test (never input/output)
+  runtimeSec        Float?
+  memoryKb          Int?
+  compilerOutput    String?           @db.Text // Sanitized; only shown to submitter
+  
+  serverReceivedAt  DateTime          @default(now())
+  serverVerdictAt   DateTime?         // Confirmed acceptance timestamp
+
+  @@index([matchId])
+  @@index([userId])
+}
+
+model TelemetryEvent {
+  id              String            @id @default(uuid())
+  matchId         String
+  match           Match             @relation(fields: [matchId], references: [id])
+  userId          String
+  eventType       String            // "EXTERNAL_PASTE_ATTEMPT", "WINDOW_BLUR", "RECONNECT"
+  details         Json?
+  timestamp       DateTime          @default(now())
+
+  @@index([matchId])
+}
+
+model RatingHistory {
+  id                String          @id @default(uuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id])
+  matchId           String
+  trophiesBefore    Int
+  trophiesAfter     Int
+  mmrBefore         Float
+  mmrAfter          Float
+  algorithmVersion  String          @default("ELO_V1")
+  createdAt         DateTime        @default(now())
+
+  @@index([userId])
+  @@index([matchId])
+}
