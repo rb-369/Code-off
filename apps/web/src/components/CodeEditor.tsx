@@ -55,28 +55,43 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const [blurWarning, setBlurWarning] = useState<boolean>(false);
   const [pasteWarning, setPasteWarning] = useState<string | null>(null);
 
-  // Typing debounce timer
+  // Typing debounce & leading-edge state refs
+  const isTypingActiveRef = useRef<boolean>(false);
   const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Focus / blur telemetry coalescing refs
+  const lastBlurTimeRef = useRef<number>(0);
+  const focusClearTimerRef = useRef<NodeJS.Timeout | null>(null);
   const editorRef = useRef<any>(null);
 
-  // Focus / Blur anti-cheat tracking
+  // Focus / Blur anti-cheat tracking with 1000ms cooldown coalescing
   useEffect(() => {
+    const triggerBlurEvent = () => {
+      const now = Date.now();
+      // 1000ms cooldown coalesces simultaneous window.onblur and document.visibilitychange
+      if (now - lastBlurTimeRef.current > 1000) {
+        lastBlurTimeRef.current = now;
+        setBlurWarning(true);
+        onWindowBlur();
+      }
+    };
+
     const handleBlur = () => {
-      setBlurWarning(true);
-      onWindowBlur();
+      triggerBlurEvent();
     };
 
     const handleFocus = () => {
       // Clear warning after 3 seconds back in window
-      setTimeout(() => setBlurWarning(false), 3000);
+      if (focusClearTimerRef.current) clearTimeout(focusClearTimerRef.current);
+      focusClearTimerRef.current = setTimeout(() => setBlurWarning(false), 3000);
     };
 
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        setBlurWarning(true);
-        onWindowBlur();
+        triggerBlurEvent();
       } else {
-        setTimeout(() => setBlurWarning(false), 3000);
+        if (focusClearTimerRef.current) clearTimeout(focusClearTimerRef.current);
+        focusClearTimerRef.current = setTimeout(() => setBlurWarning(false), 3000);
       }
     };
 
@@ -88,6 +103,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       window.removeEventListener('blur', handleBlur);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (focusClearTimerRef.current) clearTimeout(focusClearTimerRef.current);
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     };
   }, [onWindowBlur]);
 
@@ -129,10 +146,15 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     const nextCode = value || '';
     onChangeCode(nextCode);
 
-    // Typing heartbeat indicator
-    onTyping(true);
+    // Leading-edge typing indicator guard: only emit onTyping(true) when starting a typing burst
+    if (!isTypingActiveRef.current) {
+      isTypingActiveRef.current = true;
+      onTyping(true);
+    }
+
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     typingTimerRef.current = setTimeout(() => {
+      isTypingActiveRef.current = false;
       onTyping(false);
     }, 1500);
   };

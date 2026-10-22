@@ -18,6 +18,7 @@ import { MatchSummary, ResultVerdict } from '@code-off/shared';
 interface MatchEndModalProps {
   summary: MatchSummary;
   currentUserId: string;
+  isPlayerA?: boolean;
   p1Username: string;
   p2Username: string;
   p1TestsPassed: number;
@@ -32,6 +33,7 @@ interface MatchEndModalProps {
 export const MatchEndModal: React.FC<MatchEndModalProps> = ({
   summary,
   currentUserId,
+  isPlayerA,
   p1Username,
   p2Username,
   p1TestsPassed,
@@ -42,7 +44,8 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
   onPlayAgain,
   onReturnToLobby,
 }) => {
-  const isP1 = summary.winnerId === currentUserId;
+  // Determine whether current user is Player 1 (Player A) or Player 2 (Player B)
+  const isP1 = isPlayerA !== undefined ? isPlayerA : summary.winnerId === currentUserId;
   const isDraw = summary.verdict === ResultVerdict.DRAW;
   const isWinner = summary.winnerId === currentUserId;
   const isDefeat = !isWinner && !isDraw;
@@ -59,7 +62,10 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
     }
   }, [isWinner]);
 
-  const trophyDelta = summary.p1TrophyDelta;
+  // Resolve active user's actual trophy delta and new total based on player slot
+  const trophyDelta = isP1 ? summary.p1TrophyDelta : summary.p2TrophyDelta;
+  const newTrophies = isP1 ? summary.p1NewTrophies : summary.p2NewTrophies;
+  const oppTrophyDelta = isP1 ? summary.p2TrophyDelta : summary.p1TrophyDelta;
   const isMitigated = trophyDelta < 0 && trophyDelta > -20; // PRD close match mitigation
 
   return (
@@ -115,7 +121,7 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
           </p>
 
           {/* Trophy Delta Pill */}
-          <div className="pt-2 flex justify-center items-center gap-2">
+          <div className="pt-2 flex flex-wrap justify-center items-center gap-2">
             <div
               className={`border-2 border-black px-4 py-1.5 font-mono font-black text-sm brutal-shadow-sm flex items-center gap-1.5 ${
                 trophyDelta >= 0 ? 'bg-[#DFFF4F] text-black' : 'bg-white text-black'
@@ -126,6 +132,12 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
                 {trophyDelta >= 0 ? `+${trophyDelta}` : `${trophyDelta}`} TROPHIES
               </span>
             </div>
+
+            {typeof newTrophies === 'number' && (
+              <div className="border-2 border-black px-3 py-1.5 font-mono font-black text-xs bg-white text-black brutal-shadow-sm">
+                NEW RATING: {newTrophies} 🏆
+              </div>
+            )}
 
             {isMitigated && (
               <span className="brutal-badge brutal-badge-yellow text-[10px]">
@@ -147,7 +159,7 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
               <tr className="bg-[#DFFF4F] text-black border-b-2 border-black uppercase font-black text-[11px]">
                 <th className="py-2 px-3 border-r-2 border-black">METRIC</th>
                 <th className="py-2 px-3 border-r-2 border-black">{p1Username} (YOU)</th>
-                <th className="py-2 px-3">{p2Username}</th>
+                <th className="py-2 px-3">{p2Username} (OPPONENT)</th>
               </tr>
             </thead>
             <tbody className="divide-y border-t border-black">
@@ -171,6 +183,17 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
                 </td>
                 <td className="py-2 px-3 font-black">
                   {p2Strikes} / 3
+                </td>
+              </tr>
+              <tr>
+                <td className="py-2 px-3 border-r-2 border-black font-bold text-stone-600">
+                  RATING DELTA
+                </td>
+                <td className="py-2 px-3 border-r-2 border-black font-black">
+                  {trophyDelta >= 0 ? `+${trophyDelta}` : `${trophyDelta}`} 🏆
+                </td>
+                <td className="py-2 px-3 font-black">
+                  {oppTrophyDelta >= 0 ? `+${oppTrophyDelta}` : `${oppTrophyDelta}`} 🏆
                 </td>
               </tr>
               <tr>

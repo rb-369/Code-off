@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Zap,
   Terminal,
@@ -13,6 +13,7 @@ import {
   Play,
   Shield,
   Wifi,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   CONFIG_DRAW_WINDOW_MS,
@@ -42,6 +43,8 @@ export default function HomePage() {
     myStrikes,
     matchSummary,
     antiCheatAlert,
+    socketError,
+    clearSocketError,
     privateRoomCode,
     joinQueue,
     leaveQueue,
@@ -72,6 +75,18 @@ export default function HomePage() {
     setCurrentView('LOBBY');
   };
 
+  // Memoized anti-cheat telemetry handlers to prevent effect churn in CodeEditor
+  const handleWindowBlur = useCallback(() => {
+    sendTelemetry('WINDOW_BLUR', { timestamp: Date.now() });
+  }, [sendTelemetry]);
+
+  const handleExternalPaste = useCallback(
+    (text: string) => {
+      sendTelemetry('EXTERNAL_PASTE_ATTEMPT', { length: text.length });
+    },
+    [sendTelemetry]
+  );
+
   // Determine Opponent Details
   const isP1 = activeMatch?.playerA.userId === user.id;
   const oppPlayer = isP1 ? activeMatch?.playerB : activeMatch?.playerA;
@@ -97,6 +112,22 @@ export default function HomePage() {
 
       {/* Main Content Area */}
       <main className="pt-20 pb-16 max-w-7xl mx-auto px-4 sm:px-8">
+        {/* Global Socket Error Banner for Non-Arena Views */}
+        {socketError && currentView !== 'ARENA' && (
+          <div className="mb-4 bg-[#FFB7D5] border-2 border-black p-3 brutal-shadow-sm flex items-center justify-between font-mono text-xs font-bold text-black animate-in fade-in">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-black shrink-0" />
+              <span>[ENGINE ERROR] {socketError.message}</span>
+            </div>
+            <button
+              onClick={clearSocketError}
+              className="brutal-badge bg-black text-[#FFB7D5] !text-[9px] cursor-pointer hover:bg-stone-800"
+            >
+              DISMISS
+            </button>
+          </div>
+        )}
+
         {/* VIEW A: LOBBY */}
         {currentView === 'LOBBY' && (
           <LobbyView
@@ -134,14 +165,12 @@ export default function HomePage() {
                 isRanked={activeMatch.isRanked}
                 problem={activeMatch.problem}
                 latestSubmission={latestSubmission}
+                socketError={socketError?.message || null}
+                onClearSocketError={clearSocketError}
                 onSubmit={submitCode}
                 onTyping={sendTyping}
-                onExternalPaste={(text) =>
-                  sendTelemetry('EXTERNAL_PASTE_ATTEMPT', { length: text.length })
-                }
-                onWindowBlur={() =>
-                  sendTelemetry('WINDOW_BLUR', { timestamp: Date.now() })
-                }
+                onExternalPaste={handleExternalPaste}
+                onWindowBlur={handleWindowBlur}
               />
             ) : (
               <div className="bg-white border-2 border-black p-8 brutal-shadow text-center space-y-4 my-8">
@@ -301,6 +330,7 @@ export default function HomePage() {
         <MatchEndModal
           summary={matchSummary}
           currentUserId={user.id}
+          isPlayerA={isP1}
           p1Username={user.username}
           p2Username={oppPlayer?.username || 'Opponent'}
           p1TestsPassed={myPassed}

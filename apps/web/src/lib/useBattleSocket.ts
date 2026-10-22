@@ -193,9 +193,16 @@ export function useBattleSocket() {
     strikes: number;
   } | null>(null);
   const [privateRoomCode, setPrivateRoomCode] = useState<string | null>(null);
+  const [socketError, setSocketError] = useState<{ message: string; timestamp: number } | null>(null);
 
   // Practice bot loop timer ref
   const practiceIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const activeMatchRef = useRef<ActiveMatchState | null>(null);
+  const lastTypingStateRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    activeMatchRef.current = activeMatch;
+  }, [activeMatch]);
 
   // Keep user in localStorage
   useEffect(() => {
@@ -242,6 +249,8 @@ export function useBattleSocket() {
       setMyStrikes(0);
       setMatchSummary(null);
       setAntiCheatAlert(null);
+      setSocketError(null);
+      lastTypingStateRef.current = false;
 
       const opp = matchData.playerA.userId === user.id ? matchData.playerB : matchData.playerA;
       setOpponentTelemetry({
@@ -273,6 +282,16 @@ export function useBattleSocket() {
 
     s.on(SOCKET_EVENTS.MATCH_ENDED, (summary: MatchSummary) => {
       setMatchSummary(summary);
+      lastTypingStateRef.current = false;
+
+      // Authoritative rating synchronization
+      const isPlayerA = activeMatchRef.current?.playerA.userId === user.id;
+      const newTrophies = isPlayerA ? summary.p1NewTrophies : summary.p2NewTrophies;
+      const newMmr = isPlayerA ? summary.p1NewMmr : summary.p2NewMmr;
+      if (typeof newTrophies === 'number' && typeof newMmr === 'number') {
+        setUser((u) => ({ ...u, trophies: newTrophies, mmr: newMmr }));
+      }
+
       if (summary.winnerId === user.id) {
         soundManager.playVictoryFanfare();
       } else if (summary.winnerId && summary.winnerId !== user.id) {
@@ -282,6 +301,13 @@ export function useBattleSocket() {
 
     s.on('private_room_created', ({ roomCode }: { roomCode: string }) => {
       setPrivateRoomCode(roomCode);
+    });
+
+    // Authoritative error event listener (submission failure, queue rejection, etc.)
+    s.on('error', (err: any) => {
+      const errorMsg = typeof err === 'string' ? err : err?.message || 'Server evaluation error encountered';
+      setSocketError({ message: errorMsg, timestamp: Date.now() });
+      soundManager.playBuzzer();
     });
 
     setSocket(s);
@@ -509,14 +535,21 @@ export function useBattleSocket() {
   const sendTyping = useCallback(
     (isTyping: boolean) => {
       if (socket && activeMatch && !activeMatch.isPractice) {
-        socket.emit(SOCKET_EVENTS.TYPING_INDICATOR, {
-          matchId: activeMatch.matchId,
-          isTyping,
-        });
+        if (lastTypingStateRef.current !== isTyping) {
+          lastTypingStateRef.current = isTyping;
+          socket.emit(SOCKET_EVENTS.TYPING_INDICATOR, {
+            matchId: activeMatch.matchId,
+            isTyping,
+          });
+        }
       }
     },
     [socket, activeMatch]
   );
+
+  const clearSocketError = useCallback(() => {
+    setSocketError(null);
+  }, []);
 
   const sendTelemetry = useCallback(
     (eventType: string, details?: any) => {
@@ -553,6 +586,8 @@ export function useBattleSocket() {
     setMatchSummary(null);
     setLatestSubmission(null);
     setAntiCheatAlert(null);
+    setSocketError(null);
+    lastTypingStateRef.current = false;
   }, []);
 
   return {
@@ -567,6 +602,8 @@ export function useBattleSocket() {
     myStrikes,
     matchSummary,
     antiCheatAlert,
+    socketError,
+    clearSocketError,
     privateRoomCode,
     setPrivateRoomCode,
     joinQueue,

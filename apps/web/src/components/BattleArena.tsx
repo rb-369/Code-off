@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ProblemData, SubmissionResult, OpponentTelemetry } from '@code-off/shared';
+import { AlertTriangle, X } from 'lucide-react';
 import { OpponentHUD } from './OpponentHUD';
 import { ProblemPane } from './ProblemPane';
 import { CodeEditor, SUPPORTED_LANGUAGES, LanguageOption } from './CodeEditor';
@@ -25,6 +26,8 @@ interface BattleArenaProps {
   isRanked: boolean;
   problem: ProblemData;
   latestSubmission: SubmissionResult | null;
+  socketError?: string | null;
+  onClearSocketError?: () => void;
   onSubmit: (languageId: number, code: string) => void;
   onTyping: (isTyping: boolean) => void;
   onExternalPaste: (text: string) => void;
@@ -48,6 +51,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   isRanked,
   problem,
   latestSubmission,
+  socketError,
+  onClearSocketError,
   onSubmit,
   onTyping,
   onExternalPaste,
@@ -63,6 +68,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
   const [cooldownSec, setCooldownSec] = useState<number>(0);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+  const [submissionTimeoutWarning, setSubmissionTimeoutWarning] = useState<string | null>(null);
+  const submissionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // When problem or language changes, update starter code
   useEffect(() => {
@@ -79,18 +86,55 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     return () => clearInterval(interval);
   }, [cooldownSec]);
 
-  // When a new submission result arrives, turn off evaluating flag
+  // When a new submission result arrives, clear fallback timer and turn off evaluating flag
   useEffect(() => {
     if (latestSubmission) {
+      if (submissionTimeoutRef.current) {
+        clearTimeout(submissionTimeoutRef.current);
+        submissionTimeoutRef.current = null;
+      }
       setIsEvaluating(false);
+      setSubmissionTimeoutWarning(null);
     }
   }, [latestSubmission]);
+
+  // When socket surfaces an authoritative error event, unlock evaluation state
+  useEffect(() => {
+    if (socketError) {
+      if (submissionTimeoutRef.current) {
+        clearTimeout(submissionTimeoutRef.current);
+        submissionTimeoutRef.current = null;
+      }
+      setIsEvaluating(false);
+    }
+  }, [socketError]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (submissionTimeoutRef.current) {
+        clearTimeout(submissionTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = () => {
     if (cooldownSec > 0 || isEvaluating) return;
     setIsEvaluating(true);
+    setSubmissionTimeoutWarning(null);
     setCooldownSec(CONFIG_SUBMISSION_COOLDOWN_SEC || 5);
     onSubmit(selectedLanguage.id, code);
+
+    // 15-second safety fallback timer to prevent deadlock lockout
+    if (submissionTimeoutRef.current) {
+      clearTimeout(submissionTimeoutRef.current);
+    }
+    submissionTimeoutRef.current = setTimeout(() => {
+      setIsEvaluating(false);
+      setSubmissionTimeoutWarning(
+        'Submission evaluation timed out after 15s. Safety lockout released — please verify connection and retry.'
+      );
+    }, 15000);
   };
 
   const handleRunSampleTests = () => {
@@ -116,6 +160,25 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
         timeLimitSec={timeLimitSec}
         isRanked={isRanked}
       />
+
+      {/* Fallback Warning / Engine Error Banner */}
+      {(submissionTimeoutWarning || socketError) && (
+        <div className="bg-[#FFB7D5] border-2 border-black p-3.5 brutal-shadow-sm flex items-center justify-between font-mono text-xs font-bold text-black animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-black shrink-0" />
+            <span>{submissionTimeoutWarning || `[ENGINE ERROR] ${socketError}`}</span>
+          </div>
+          <button
+            onClick={() => {
+              setSubmissionTimeoutWarning(null);
+              onClearSocketError?.();
+            }}
+            className="brutal-badge bg-black text-[#FFB7D5] !text-[9px] cursor-pointer hover:bg-stone-800"
+          >
+            DISMISS
+          </button>
+        </div>
+      )}
 
       {/* 2. Split-Pane Arena (Problem Left vs Code Editor Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-[520px]">
