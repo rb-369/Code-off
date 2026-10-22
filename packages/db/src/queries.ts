@@ -30,7 +30,7 @@ export interface ResolveMatchResult {
  */
 export async function createGuestUser(
   username: string,
-  client: { user: { create: Function } } = prisma
+  client: any = prisma
 ) {
   const sessionExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
   return client.user.create({
@@ -85,11 +85,15 @@ export async function resolveMatchTransaction(
       };
     }
 
-    // Must be in ACTIVE or JUDGING state to resolve normally
-    if (match.status !== MatchStatus.ACTIVE && match.status !== MatchStatus.JUDGING) {
+    // Must be in ACTIVE, JUDGING, or RECONNECTING state to resolve
+    if (
+      match.status !== MatchStatus.ACTIVE &&
+      match.status !== MatchStatus.JUDGING &&
+      match.status !== MatchStatus.RECONNECTING
+    ) {
       return {
         resolved: false,
-        error: `Cannot resolve match in status '${match.status}'. Must be ACTIVE or JUDGING.`,
+        error: `Cannot resolve match in status '${match.status}'. Must be ACTIVE, JUDGING, or RECONNECTING.`,
       };
     }
 
@@ -115,8 +119,10 @@ export async function resolveMatchTransaction(
           ? params.p2NewMmr - p2.mmr
           : 0;
 
-    const p1NewMmr = params.p1NewMmr !== undefined ? params.p1NewMmr : p1.mmr + p1MmrDelta;
-    const p2NewMmr = params.p2NewMmr !== undefined ? params.p2NewMmr : p2.mmr + p2MmrDelta;
+    const rawP1Mmr = params.p1NewMmr !== undefined ? params.p1NewMmr : p1.mmr + p1MmrDelta;
+    const rawP2Mmr = params.p2NewMmr !== undefined ? params.p2NewMmr : p2.mmr + p2MmrDelta;
+    const p1NewMmr = Math.round(rawP1Mmr * 100) / 100;
+    const p2NewMmr = Math.round(rawP2Mmr * 100) / 100;
 
     const endedAt = new Date();
 
