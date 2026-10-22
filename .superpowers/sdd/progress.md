@@ -8,6 +8,6 @@ Base commit: `8b0e6a9`
 - [x] Task 1: complete (commits 8b0e6a9..35d4009, review approved)
 - [x] Task 2: complete (commits 934893e..d10a908, review approved)
 - [x] Task 3: complete (commits c59d996..ced22f2, review approved)
-- [ ] Task 4: Real-time Battle Engine & Matchmaker
+- [x] Task 4: complete (commit 1ee630d, tests passing)
 - [ ] Task 5: Frontend Arcade Arena & Monaco Integration
 - [ ] Task 6: End-to-End Duel Validation
