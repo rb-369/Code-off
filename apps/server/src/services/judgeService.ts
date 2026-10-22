@@ -22,6 +22,11 @@ import {
   TestCasePayload,
   RawJudgeResult,
 } from './localSandboxRunner';
+import {
+  buildHarness,
+  parseJudgeOutput,
+  sanitizeCompilerOutput,
+} from './harnessGenerator';
 
 export interface EvaluateSubmissionPayload {
   matchId: string;
@@ -36,9 +41,16 @@ export interface JudgeExecutionService {
   evaluateSubmission(payload: EvaluateSubmissionPayload): Promise<SubmissionResult>;
 }
 
+interface CachedIdempotencyItem {
+  result: SubmissionResult;
+  timestamp: number;
+}
+
 export class JudgeService implements JudgeExecutionService {
   private sandboxRunner: LocalSandboxRunner;
-  private idempotencyStore = new Map<string, SubmissionResult>();
+  private idempotencyStore = new Map<string, CachedIdempotencyItem>();
+  private readonly maxIdempotencyEntries = 2000;
+  private readonly idempotencyTtlMs = 60 * 60 * 1000; // 1 hour
 
   constructor(sandboxRunner = localSandboxRunner) {
     this.sandboxRunner = sandboxRunner;
@@ -49,23 +61,49 @@ export class JudgeService implements JudgeExecutionService {
   }
 
   /**
+   * Prunes expired or excess idempotency entries to prevent memory leaks.
+   */
+  private pruneIdempotency(): void {
+    const now = Date.now();
+    for (const [key, item] of this.idempotencyStore.entries()) {
+      if (now - item.timestamp > this.idempotencyTtlMs) {
+        this.idempotencyStore.delete(key);
+      }
+    }
+
+    if (this.idempotencyStore.size >= this.maxIdempotencyEntries) {
+      const keysToDelete = this.idempotencyStore.size - Math.floor(this.maxIdempotencyEntries * 0.8);
+      let count = 0;
+      for (const key of this.idempotencyStore.keys()) {
+        this.idempotencyStore.delete(key);
+        count++;
+        if (count >= keysToDelete) break;
+      }
+    }
+  }
+
+  /**
    * Main entrypoint for evaluating code submissions.
    * Enforces:
-   * 1. Idempotency check (returns cached result without consuming quota).
+   * 1. Idempotency check with TTL eviction.
    * 2. Strict language allowlist check.
    * 3. Rate limiting (concurrency lock, cooldown, max submissions).
    * 4. Test case injection (sample + hidden cases).
-   * 5. Live Judge0 dispatch with 5xx retry logic, or automatic local sandbox fallback.
+   * 5. Live Judge0 dispatch with test harness injection & delimited stdout parsing.
    * 6. Strict confidentiality guarantee (no hidden test leakage in output).
    */
   public async evaluateSubmission(payload: EvaluateSubmissionPayload): Promise<SubmissionResult> {
     const { matchId, userId, languageId, sourceCode, problem, idempotencyKey } = payload;
 
-    // 1. Check idempotency store first
+    // 1. Check idempotency store first (with TTL check)
     const idempKey = this.getIdempotencyKey(matchId, userId, idempotencyKey);
-    const cachedResult = this.idempotencyStore.get(idempKey);
-    if (cachedResult) {
-      return cachedResult;
+    const cachedItem = this.idempotencyStore.get(idempKey);
+    if (cachedItem) {
+      if (Date.now() - cachedItem.timestamp < this.idempotencyTtlMs) {
+        return cachedItem.result;
+      } else {
+        this.idempotencyStore.delete(idempKey);
+      }
     }
 
     // 2. Validate language allowlist strictly
@@ -103,8 +141,12 @@ export class JudgeService implements JudgeExecutionService {
             : null,
       };
 
-      // Cache result for idempotency
-      this.idempotencyStore.set(idempKey, submissionResult);
+      // Cache result for idempotency with TTL management
+      this.pruneIdempotency();
+      this.idempotencyStore.set(idempKey, {
+        result: submissionResult,
+        timestamp: Date.now(),
+      });
 
       return submissionResult;
     } finally {
@@ -185,9 +227,10 @@ export class JudgeService implements JudgeExecutionService {
 
   /**
    * Dispatches to live Judge0 API with retries for infrastructure 5xx errors.
+   * Generates a wrapped executable script (harness) including test cases and delimited JSON output.
    * Never retries WRONG_ANSWER or COMPILATION_ERROR.
    */
-  private async executeJudge0WithRetries(
+  public async executeJudge0WithRetries(
     config: ReturnType<typeof getJudge0Config>,
     params: {
       languageId: number;
@@ -198,6 +241,14 @@ export class JudgeService implements JudgeExecutionService {
   ): Promise<RawJudgeResult> {
     let lastError: Error | null = null;
     const maxAttempts = 1 + config.maxRetries;
+
+    // Generate wrapped executable script (harness) containing test cases and delimited output
+    const harnessCode = buildHarness(
+      params.languageId,
+      params.sourceCode,
+      params.testCases,
+      params.problemSlug
+    );
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -214,7 +265,7 @@ export class JudgeService implements JudgeExecutionService {
           headers,
           body: JSON.stringify({
             language_id: params.languageId,
-            source_code: params.sourceCode,
+            source_code: harnessCode, // NEVER send bare user code to Judge0
             cpu_time_limit: JUDGE_LIMITS.CPU_TIME_LIMIT_SEC,
             wall_time_limit: JUDGE_LIMITS.WALL_TIME_LIMIT_SEC,
             memory_limit: JUDGE_LIMITS.MEMORY_LIMIT_KB,
@@ -234,37 +285,20 @@ export class JudgeService implements JudgeExecutionService {
         const resultData: any = await response.json();
         const statusId = resultData.status?.id;
 
-        // Map Judge0 statuses
-        // 3: Accepted
-        // 4: Wrong Answer
-        // 5: Time Limit Exceeded
-        // 6: Compilation Error
-        // 12: Memory Limit Exceeded
-        if (statusId === 3) {
+        // 1. Check Compilation Error (status 6)
+        if (statusId === 6) {
           return {
-            status: SubmissionStatus.ACCEPTED,
-            passedCount: params.testCases.length,
-            totalCount: params.testCases.length,
-            failedCaseIndex: null,
-            runtimeSec: Number(resultData.time) || 0.05,
-            memoryKb: Number(resultData.memory) || 16000,
-            compilerOutput: null,
-          };
-        }
-
-        if (statusId === 4) {
-          // NEVER retry WRONG_ANSWER
-          return {
-            status: SubmissionStatus.WRONG_ANSWER,
+            status: SubmissionStatus.COMPILATION_ERROR,
             passedCount: 0,
             totalCount: params.testCases.length,
-            failedCaseIndex: 1,
-            runtimeSec: Number(resultData.time) || 0.05,
-            memoryKb: Number(resultData.memory) || 16000,
-            compilerOutput: null,
+            failedCaseIndex: null,
+            runtimeSec: 0,
+            memoryKb: null,
+            compilerOutput: sanitizeCompilerOutput(resultData.compile_output || 'Compilation Error'),
           };
         }
 
+        // 2. Check Time Limit Exceeded (status 5)
         if (statusId === 5) {
           return {
             status: SubmissionStatus.TIME_LIMIT_EXCEEDED,
@@ -277,19 +311,7 @@ export class JudgeService implements JudgeExecutionService {
           };
         }
 
-        if (statusId === 6) {
-          // NEVER retry COMPILATION_ERROR
-          return {
-            status: SubmissionStatus.COMPILATION_ERROR,
-            passedCount: 0,
-            totalCount: params.testCases.length,
-            failedCaseIndex: null,
-            runtimeSec: 0,
-            memoryKb: null,
-            compilerOutput: resultData.compile_output || 'Compilation Error',
-          };
-        }
-
+        // 3. Check Memory Limit Exceeded (status 12)
         if (statusId === 12) {
           return {
             status: SubmissionStatus.MEMORY_LIMIT_EXCEEDED,
@@ -302,7 +324,32 @@ export class JudgeService implements JudgeExecutionService {
           };
         }
 
-        // Other runtime/internal statuses
+        // 4. Parse delimited test result JSON from Judge0's stdout
+        if (resultData.stdout) {
+          const parsed = parseJudgeOutput(resultData.stdout);
+          if (parsed) {
+            return {
+              ...parsed,
+              runtimeSec: Number(resultData.time) || parsed.runtimeSec,
+              memoryKb: Number(resultData.memory) || parsed.memoryKb,
+            };
+          }
+        }
+
+        // 5. If Judge0 status is 3 (Accepted)
+        if (statusId === 3) {
+          return {
+            status: SubmissionStatus.ACCEPTED,
+            passedCount: params.testCases.length,
+            totalCount: params.testCases.length,
+            failedCaseIndex: null,
+            runtimeSec: Number(resultData.time) || 0.05,
+            memoryKb: Number(resultData.memory) || 16000,
+            compilerOutput: null,
+          };
+        }
+
+        // 6. Default to WRONG_ANSWER for status 4 or runtime error without parsed output
         return {
           status: SubmissionStatus.WRONG_ANSWER,
           passedCount: 0,

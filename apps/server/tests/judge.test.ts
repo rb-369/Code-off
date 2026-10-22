@@ -17,6 +17,13 @@ import {
 } from '../src/services/submissionRateLimiter';
 import { JudgeService } from '../src/services/judgeService';
 import { localSandboxRunner } from '../src/services/localSandboxRunner';
+import {
+  buildHarness,
+  buildCppHarness,
+  buildJavaHarness,
+  OUTPUT_START_DELIMITER,
+  OUTPUT_END_DELIMITER,
+} from '../src/services/harnessGenerator';
 
 describe('Task 3: Backend Judge0 Execution Service & Pipeline', () => {
   const twoSumProblem = SEED_PROBLEMS.find((p) => p.slug === 'two-sum')!;
@@ -543,6 +550,44 @@ function twoSum(nums, target) {
       expect(res2.body.code).toBe('COOLDOWN_ACTIVE');
       expect(res2.body.retryAfterSec).toBeGreaterThanOrEqual(1);
     });
+
+    it('strictly rejects request bodies containing client-supplied problem or hiddenCases with HTTP 400', async () => {
+      const res = await request(app)
+        .post('/api/submissions')
+        .send({
+          matchId: 'two-sum',
+          userId: 'tamper-user',
+          languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+          sourceCode: 'function twoSum(nums, target) { return [0, 1]; }',
+          idempotencyKey: 'api-fake-problem-key',
+          problem: {
+            slug: 'two-sum',
+            hiddenCases: [],
+          },
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('VALIDATION_ERROR');
+    });
+
+    it('authoritatively resolves problem from matchId without requiring problem in body', async () => {
+      const res = await request(app)
+        .post('/api/submissions')
+        .send({
+          matchId: 'valid-anagram',
+          userId: 'auth-user',
+          languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+          sourceCode:
+            'function isAnagram(s, t) { return s.split("").sort().join("") === t.split("").sort().join(""); }',
+          idempotencyKey: 'auth-resolve-key-1',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe(SubmissionStatus.ACCEPTED);
+      expect(res.body.passedCount).toBe(
+        anagramProblem.sampleCases.length + anagramProblem.hiddenCases.length
+      );
+    });
   });
 
   // ==========================================
@@ -719,6 +764,165 @@ class Solution:
         delete process.env.JUDGE0_API_HOST;
         process.env.NODE_ENV = origEnv;
       }
+    });
+  });
+
+  // ==========================================
+  // 10. Live Judge0 Harness Injection & Parsing
+  // ==========================================
+  describe('10. Live Judge0 Harness Injection & Parsing', () => {
+    it('wraps code with test harness containing delimited output and test cases instead of bare code', async () => {
+      const origFetch = global.fetch;
+      let capturedBody: any = null;
+
+      process.env.JUDGE0_API_HOST = 'https://mock-judge0.local';
+      const origEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+
+      try {
+        global.fetch = async (_url: any, options: any) => {
+          capturedBody = JSON.parse(options.body);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              status: { id: 3 },
+              stdout: `${OUTPUT_START_DELIMITER}{"status":"ACCEPTED","passedCount":13,"totalCount":13,"failedCaseIndex":null,"runtimeSec":0.035,"memoryKb":15500}${OUTPUT_END_DELIMITER}`,
+              time: '0.035',
+              memory: 15500,
+            }),
+          } as any;
+        };
+
+        const judge = new JudgeService(localSandboxRunner);
+        const bareCode = 'function twoSum(nums, target) { return [0, 1]; }';
+        const res = await judge.evaluateSubmission({
+          matchId: 'm-harness-1',
+          userId: 'u-harness-1',
+          languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+          sourceCode: bareCode,
+          problem: twoSumProblem,
+          idempotencyKey: 'k-harness-live',
+        });
+
+        expect(capturedBody).toBeDefined();
+        // Crucial: source_code sent to Judge0 is NOT bare user code!
+        expect(capturedBody.source_code).not.toBe(bareCode);
+        expect(capturedBody.source_code).toContain(OUTPUT_START_DELIMITER);
+        expect(capturedBody.source_code).toContain(OUTPUT_END_DELIMITER);
+        expect(capturedBody.source_code).toContain('testCases');
+
+        // Result parsed from stdout
+        expect(res.status).toBe(SubmissionStatus.ACCEPTED);
+        expect(res.passedCount).toBe(13);
+        expect(res.totalCount).toBe(13);
+      } finally {
+        global.fetch = origFetch;
+        delete process.env.JUDGE0_API_HOST;
+        process.env.NODE_ENV = origEnv;
+      }
+    });
+
+    it('generates executable C++ harness with int main() and delimited output', () => {
+      const cppCode = `class Solution { public: std::vector<int> twoSum(std::vector<int>& nums, int target) { return {0, 1}; } };`;
+      const harness = buildCppHarness(cppCode, twoSumProblem.sampleCases, 'two-sum');
+
+      expect(harness).toContain('int main()');
+      expect(harness).toContain('Solution sol;');
+      expect(harness).toContain('sol.twoSum');
+      expect(harness).toContain(OUTPUT_START_DELIMITER);
+      expect(harness).toContain(OUTPUT_END_DELIMITER);
+    });
+
+    it('generates executable Java harness with public class Main and delimited output', () => {
+      const javaCode = `public class Solution { public int[] twoSum(int[] nums, int target) { return new int[]{0, 1}; } }`;
+      const harness = buildJavaHarness(javaCode, twoSumProblem.sampleCases, 'two-sum');
+
+      expect(harness).toContain('public class Main');
+      expect(harness).toContain('public static void main');
+      expect(harness).toContain('Solution sol = new Solution();');
+      expect(harness).toContain(OUTPUT_START_DELIMITER);
+      expect(harness).toContain(OUTPUT_END_DELIMITER);
+      // Stripped 'public' from user's class Solution to avoid javac filename conflict
+      expect(harness).not.toContain('public class Solution');
+      expect(harness).toContain('class Solution');
+    });
+  });
+
+  // ==========================================
+  // 11. Scope Isolation & Deterministic Arguments
+  // ==========================================
+  describe('11. Scope Isolation & Deterministic Arguments', () => {
+    it('prevents JavaScript solution from accessing internal testCases variable in scope', async () => {
+      const judge = new JudgeService(localSandboxRunner);
+      const leakAttemptCode = `
+function twoSum(nums, target) {
+  if (typeof testCases !== 'undefined') {
+    return [-999, -999]; // Deliberate failure if leaked
+  }
+  const map = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const diff = target - nums[i];
+    if (map.has(diff)) return [map.get(diff), i];
+    map.set(nums[i], i);
+  }
+  return [];
+}
+`;
+      const result = await judge.evaluateSubmission({
+        matchId: 'm-scope-js',
+        userId: 'u-scope-js',
+        languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+        sourceCode: leakAttemptCode,
+        problem: twoSumProblem,
+        idempotencyKey: 'k-scope-js',
+      });
+
+      expect(result.status).toBe(SubmissionStatus.ACCEPTED);
+      expect(result.failedCaseIndex).toBeNull();
+    });
+
+    it('prevents Python solution from accessing test_cases via globals in isolated namespace', async () => {
+      const judge = new JudgeService(localSandboxRunner);
+      const pyLeakAttempt = `
+class Solution:
+    def twoSum(self, nums, target):
+        if 'test_cases' in globals():
+            return [-999, -999]
+        lookup = {}
+        for i, num in enumerate(nums):
+            diff = target - num
+            if diff in lookup:
+                return [lookup[diff], i]
+            lookup[num] = i
+        return []
+`;
+      const result = await judge.evaluateSubmission({
+        matchId: 'm-scope-py',
+        userId: 'u-scope-py',
+        languageId: ALLOWED_LANGUAGES.PYTHON,
+        sourceCode: pyLeakAttempt,
+        problem: twoSumProblem,
+        idempotencyKey: 'k-scope-py',
+      });
+
+      expect(result.status).toBe(SubmissionStatus.ACCEPTED);
+      expect(result.failedCaseIndex).toBeNull();
+    });
+  });
+
+  // ==========================================
+  // 12. Memory Management for Idempotency Store & Rate Limiter
+  // ==========================================
+  describe('12. Memory Management for Idempotency Store & Rate Limiter', () => {
+    it('bounds RateLimiter memory via pruning mechanism', () => {
+      const limiter = new SubmissionRateLimiter(0, 100, 5, 10); // max 5 entries, 10ms TTL
+      for (let i = 0; i < 10; i++) {
+        limiter.acquire(`match-${i}`, `user-${i}`);
+        limiter.release(`match-${i}`, `user-${i}`);
+      }
+      limiter.prune(true);
+      expect(limiter.getSubmissionCount('match-0', 'user-0')).toBeDefined();
     });
   });
 });

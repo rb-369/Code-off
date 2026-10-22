@@ -9,36 +9,22 @@ import { UnsupportedLanguageError } from '../config/judgeConfig';
 import { RateLimitError } from '../services/submissionRateLimiter';
 import { judgeService } from '../services/judgeService';
 
-export const submissionRequestSchema = z.object({
-  matchId: z.string().min(1, 'matchId is required'),
-  userId: z.string().optional(),
-  languageId: z.number().int({ message: 'languageId must be an integer' }),
-  sourceCode: z.string().min(1, 'sourceCode cannot be empty'),
-  idempotencyKey: z.string().min(1, 'idempotencyKey is required'),
-  problem: z
-    .object({
-      id: z.string().optional(),
-      slug: z.string(),
-      title: z.string().optional(),
-      difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
-      description: z.string().optional(),
-      timeLimitSec: z.number().optional(),
-      memoryLimitMb: z.number().optional(),
-      starterPython: z.string().optional(),
-      starterJs: z.string().optional(),
-      starterCpp: z.string().optional(),
-      starterJava: z.string().optional(),
-      sampleCases: z.array(z.any()).optional(),
-      hiddenCases: z.array(z.any()).optional(),
-    })
-    .passthrough()
-    .optional(),
-});
+// Strictly accept only matchId, languageId, sourceCode, idempotencyKey, and optional userId
+// Untrusted clients must NEVER send problem or hiddenCases
+export const submissionRequestSchema = z
+  .object({
+    matchId: z.string().min(1, 'matchId is required'),
+    userId: z.string().optional(),
+    languageId: z.number().int({ message: 'languageId must be an integer' }),
+    sourceCode: z.string().min(1, 'sourceCode cannot be empty'),
+    idempotencyKey: z.string().min(1, 'idempotencyKey is required'),
+  })
+  .strict();
 
 export const submissionRouter = Router();
 
 submissionRouter.post('/submissions', async (req: Request, res: Response) => {
-  // 1. Zod payload validation
+  // 1. Strict Zod payload validation (rejects any client-supplied problem or extra fields)
   const parseResult = submissionRequestSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({
@@ -55,10 +41,10 @@ submissionRouter.post('/submissions', async (req: Request, res: Response) => {
     'player-1';
 
   try {
-    // 2. Resolve problem
-    let problem: any = parseResult.data.problem;
+    // 2. Authoritatively resolve problem on the server
+    let problem: any = null;
 
-    if (!problem && process.env.DATABASE_URL) {
+    if (process.env.DATABASE_URL) {
       // Try database lookup first
       try {
         const match = await (prisma as any).match.findUnique({
@@ -73,10 +59,25 @@ submissionRouter.post('/submissions', async (req: Request, res: Response) => {
       }
     }
 
-    // Fallback: check SEED_PROBLEMS
+    // Direct match slug lookup
     if (!problem) {
       const seedMatch = SEED_PROBLEMS.find((p) => p.slug === matchId);
-      problem = seedMatch || SEED_PROBLEMS[0]; // defaults to two-sum
+      if (seedMatch) {
+        problem = seedMatch;
+      }
+    }
+
+    // Substring match in matchId (e.g. match-two-sum-1)
+    if (!problem) {
+      const contained = SEED_PROBLEMS.find((p) => matchId.includes(p.slug));
+      if (contained) {
+        problem = contained;
+      }
+    }
+
+    // Final authoritative fallback: default to first seed problem (two-sum)
+    if (!problem) {
+      problem = SEED_PROBLEMS[0];
     }
 
     // 3. Evaluate submission through JudgeService

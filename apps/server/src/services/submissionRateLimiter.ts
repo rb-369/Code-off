@@ -27,6 +27,7 @@ export class RateLimitError extends Error {
 interface MatchUserState {
   inFlight: boolean;
   submissionCount: number;
+  lastUpdated: number;
 }
 
 export class SubmissionRateLimiter {
@@ -35,17 +36,63 @@ export class SubmissionRateLimiter {
 
   private cooldownMs: number;
   private maxSubmissions: number;
+  private maxEntries: number;
+  private entryTtlMs: number;
+  private lastPruneTime: number;
 
   constructor(
     cooldownSec = CONFIG_SUBMISSION_COOLDOWN_SEC,
-    maxSubmissions = CONFIG_MAX_SUBMISSIONS_PER_MATCH
+    maxSubmissions = CONFIG_MAX_SUBMISSIONS_PER_MATCH,
+    maxEntries = 5000,
+    entryTtlMs = 2 * 60 * 60 * 1000 // 2 hours
   ) {
     this.cooldownMs = cooldownSec * 1000;
     this.maxSubmissions = maxSubmissions;
+    this.maxEntries = maxEntries;
+    this.entryTtlMs = entryTtlMs;
+    this.lastPruneTime = Date.now();
   }
 
   private getKey(matchId: string, userId: string): string {
     return `${matchId}:${userId}`;
+  }
+
+  /**
+   * Prunes stale entries from internal maps to ensure memory usage remains bounded.
+   */
+  public prune(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastPruneTime < 30000 && this.matchUserMap.size < this.maxEntries) {
+      return;
+    }
+    this.lastPruneTime = now;
+
+    // 1. Evict entries older than TTL if not currently in flight
+    for (const [key, state] of this.matchUserMap.entries()) {
+      if (!state.inFlight && now - state.lastUpdated > this.entryTtlMs) {
+        this.matchUserMap.delete(key);
+      }
+    }
+
+    // 2. If size still exceeds maxEntries, evict oldest entries FIFO
+    if (this.matchUserMap.size >= this.maxEntries) {
+      const keysToDelete = this.matchUserMap.size - Math.floor(this.maxEntries * 0.8);
+      let count = 0;
+      for (const [key, state] of this.matchUserMap.entries()) {
+        if (!state.inFlight) {
+          this.matchUserMap.delete(key);
+          count++;
+          if (count >= keysToDelete) break;
+        }
+      }
+    }
+
+    // 3. Prune userLastSubmitTime entries older than entryTtlMs
+    for (const [userId, lastTime] of this.userLastSubmitTime.entries()) {
+      if (now - lastTime > this.entryTtlMs) {
+        this.userLastSubmitTime.delete(userId);
+      }
+    }
   }
 
   /**
@@ -57,10 +104,14 @@ export class SubmissionRateLimiter {
    * Throws RateLimitError if any check fails.
    */
   public acquire(matchId: string, userId: string): void {
+    this.prune();
+
     const key = this.getKey(matchId, userId);
+    const now = Date.now();
     const state = this.matchUserMap.get(key) || {
       inFlight: false,
       submissionCount: 0,
+      lastUpdated: now,
     };
 
     // 1. Concurrent submission check
@@ -80,7 +131,6 @@ export class SubmissionRateLimiter {
     }
 
     // 3. Cooldown check
-    const now = Date.now();
     const lastTime = this.userLastSubmitTime.get(userId) || 0;
     const elapsed = now - lastTime;
     if (lastTime > 0 && elapsed < this.cooldownMs) {
@@ -96,6 +146,7 @@ export class SubmissionRateLimiter {
     // Acquire lock and record submission
     state.inFlight = true;
     state.submissionCount += 1;
+    state.lastUpdated = now;
     this.matchUserMap.set(key, state);
     this.userLastSubmitTime.set(userId, now);
   }
@@ -108,6 +159,7 @@ export class SubmissionRateLimiter {
     const state = this.matchUserMap.get(key);
     if (state) {
       state.inFlight = false;
+      state.lastUpdated = Date.now();
       this.matchUserMap.set(key, state);
     }
   }
