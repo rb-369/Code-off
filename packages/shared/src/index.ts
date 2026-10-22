@@ -69,8 +69,13 @@ export const SOCKET_EVENTS = {
   SUBMISSION_UPDATE: 'submission_update',
   MATCH_ENDED: 'match_ended',
   RECONNECT_ATTEMPT: 'reconnect_attempt',
+  RECONNECT_SUCCESS: 'reconnect_success',
   TELEMETRY_EVENT: 'telemetry_event',
   OPPONENT_STATUS: 'opponent_status',
+  CREATE_PRIVATE_ROOM: 'create_private_room',
+  JOIN_PRIVATE_ROOM: 'join_private_room',
+  TYPING_INDICATOR: 'typing_indicator',
+  ANTI_CHEAT_ACTION: 'anti_cheat_action',
 } as const;
 
 export type SocketEventName = typeof SOCKET_EVENTS[keyof typeof SOCKET_EVENTS];

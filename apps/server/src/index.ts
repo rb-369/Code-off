@@ -8,6 +8,11 @@ import { submissionRouter } from './routes/submissionRoutes';
 import { judgeService } from './services/judgeService';
 import { rateLimiter } from './services/submissionRateLimiter';
 import { ALLOWED_LANGUAGES, JUDGE_LIMITS } from './config/judgeConfig';
+import { setupBattleSockets } from './sockets/battleSocketHandler';
+import { matchmakerService } from './services/matchmakerService';
+import { battleRoomManager } from './services/battleRoomManager';
+import { battleResolutionService } from './services/battleResolutionService';
+import { antiCheatService } from './services/antiCheatService';
 
 dotenv.config();
 
@@ -46,17 +51,8 @@ const io = new SocketIOServer(server, {
   },
 });
 
-io.on('connection', (socket) => {
-  console.log(`[Socket.IO] Client connected: ${socket.id}`);
-
-  socket.on(SOCKET_EVENTS.JOIN_QUEUE, (data: unknown) => {
-    console.log(`[Socket.IO] ${SOCKET_EVENTS.JOIN_QUEUE} received:`, data);
-  });
-
-  socket.on('disconnect', (reason: string) => {
-    console.log(`[Socket.IO] Client disconnected (${socket.id}): ${reason}`);
-  });
-});
+// Wire up real-time battle arena sockets
+const battleSockets = setupBattleSockets(io);
 
 if (process.env.NODE_ENV !== 'test') {
   server.listen(PORT, () => {
@@ -73,4 +69,10 @@ export {
   rateLimiter,
   ALLOWED_LANGUAGES,
   JUDGE_LIMITS,
+  setupBattleSockets,
+  battleSockets,
+  matchmakerService,
+  battleRoomManager,
+  battleResolutionService,
+  antiCheatService,
 };

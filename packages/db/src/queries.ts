@@ -11,6 +11,7 @@ export interface ResolveMatchParams {
   p2MmrDelta?: number;
   p1NewMmr?: number;
   p2NewMmr?: number;
+  status?: MatchStatus;
 }
 
 export interface ResolveMatchResult {
@@ -127,10 +128,11 @@ export async function resolveMatchTransaction(
     const endedAt = new Date();
 
     // 2. Transition match status
+    const targetStatus = params.status ?? MatchStatus.COMPLETED;
     const updatedMatch = await tx.match.update({
       where: { id: params.matchId },
       data: {
-        status: MatchStatus.COMPLETED,
+        status: targetStatus,
         verdict: params.verdict,
         winnerId: params.winnerId ?? null,
         p1TrophyDelta,
