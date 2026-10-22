@@ -1,0 +1,4 @@
+# Project idea: Code Off
+
+Many people can come on this platform and search for opponents and match with them and compete in by doing some dsa or programming questions and then the winner is decided based on who completed 1st, who has less time complexity, etc. 
+Players can win trophies and get to above rank (like brawl stars, clash royale ). The who losses their trophies will be decreased (depending on how he did like he was close then not much trophies will be decreased but if he is a higher rank player then more trophies will be decreased and if he was not close or did nothing then he will lose trophies). There will be some things like no AI usage, no tab switching, only copy paste from our editors (because some might use that windows Phone link which directly copies from phone to laptop), and I am thinking of keeping camera on (for higher ranks now) and we will have our aiml model which can then see if the user was looking at his/her phone and copying.
