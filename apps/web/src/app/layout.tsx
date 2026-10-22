@@ -13,7 +13,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="bg-[#080A0F] text-slate-100 min-h-screen font-sans antialiased selection:bg-cyan-500 selection:text-black">
+      <body className="bg-[#07090E] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white ambient-glow">
         {children}
       </body>
     </html>

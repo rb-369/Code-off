@@ -13,7 +13,6 @@ import {
   ChevronDown,
   ChevronUp,
   Terminal,
-  Zap,
 } from 'lucide-react';
 import { SubmissionResult, SubmissionStatus } from '@code-off/shared';
 
@@ -39,47 +38,47 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
       case SubmissionStatus.ACCEPTED:
       case 40:
         return (
-          <span className="cyber-badge cyber-badge-emerald shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-            <CheckCircle2 className="w-4 h-4" />
-            ACCEPTED (100% PASSED)
+          <span className="pill-badge pill-emerald">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Accepted (100% Passed)
           </span>
         );
       case SubmissionStatus.WRONG_ANSWER:
       case 41:
         return (
-          <span className="cyber-badge cyber-badge-crimson shadow-[0_0_12px_rgba(255,42,95,0.3)]">
-            <XCircle className="w-4 h-4" />
-            WRONG ANSWER
+          <span className="pill-badge pill-rose">
+            <XCircle className="w-3.5 h-3.5" />
+            Wrong Answer
           </span>
         );
       case SubmissionStatus.TIME_LIMIT_EXCEEDED:
       case 42:
         return (
-          <span className="cyber-badge cyber-badge-crimson">
-            <Clock className="w-4 h-4" />
-            TIME LIMIT EXCEEDED
+          <span className="pill-badge pill-rose">
+            <Clock className="w-3.5 h-3.5" />
+            Time Limit Exceeded
           </span>
         );
       case SubmissionStatus.COMPILATION_ERROR:
       case 44:
         return (
-          <span className="cyber-badge cyber-badge-gold">
-            <AlertOctagon className="w-4 h-4" />
-            COMPILATION ERROR
+          <span className="pill-badge pill-amber">
+            <AlertOctagon className="w-3.5 h-3.5" />
+            Compilation Error
           </span>
         );
       case SubmissionStatus.RUNNING:
       case SubmissionStatus.QUEUED:
         return (
-          <span className="cyber-badge cyber-badge-cyan animate-pulse">
-            <Cpu className="w-4 h-4 animate-spin" />
-            SANDBOX EVALUATION IN FLIGHT...
+          <span className="pill-badge pill-cyan animate-pulse">
+            <Cpu className="w-3.5 h-3.5 animate-spin" />
+            Evaluating...
           </span>
         );
       default:
         return (
-          <span className="cyber-badge cyber-badge-purple">
-            STATUS: {String(status)}
+          <span className="pill-badge bg-white/[0.05] text-slate-400">
+            Status: {String(status)}
           </span>
         );
     }
@@ -89,16 +88,16 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
   const passedCount = latestSubmission?.passedCount || 0;
 
   return (
-    <div className="cyber-card overflow-hidden bg-[#0F141F]">
+    <div className="premium-card overflow-hidden">
       {/* Console Top Action Bar */}
-      <div className="p-3 sm:p-4 bg-[#0B0F19] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3 bg-white/[0.01] border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1.5 font-mono font-bold text-xs uppercase tracking-wider text-slate-300 hover:text-cyan-400 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
           >
-            <Layers className="w-4 h-4 text-cyan-400" />
-            <span>DIAGNOSTIC CONSOLE</span>
+            <Layers className="w-4 h-4 text-slate-400" />
+            <span>Diagnostics</span>
             {isExpanded ? (
               <ChevronDown className="w-3.5 h-3.5" />
             ) : (
@@ -109,28 +108,28 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
         </div>
 
         {/* Action Buttons: Run & Submit */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <button
             onClick={onRunSampleTests}
             disabled={isEvaluating}
-            className="cyber-btn cyber-btn-glass text-xs !py-2 !px-4 disabled:opacity-40 flex items-center gap-1.5 font-mono"
+            className="btn-secondary !text-xs !py-1.5 !px-3.5 disabled:opacity-40 flex items-center gap-1.5"
           >
-            <Play className="w-3.5 h-3.5 fill-current text-cyan-400" />
-            <span>RUN TESTS</span>
+            <Play className="w-3.5 h-3.5 fill-current text-slate-400" />
+            <span>Run Tests</span>
           </button>
 
           <button
             onClick={onSubmitSolution}
             disabled={isEvaluating || cooldownSec > 0}
-            className="cyber-btn cyber-btn-cyan text-xs !py-2 !px-5 disabled:opacity-40 flex items-center gap-2 font-mono font-black"
+            className="btn-primary !text-xs !py-1.5 !px-4 disabled:opacity-40 flex items-center gap-1.5 font-bold"
           >
             <Send className="w-3.5 h-3.5" />
             <span>
               {cooldownSec > 0
-                ? `COOLDOWN (${cooldownSec}s)`
+                ? `Cooldown (${cooldownSec}s)`
                 : isEvaluating
-                ? 'EVALUATING...'
-                : 'SUBMIT SOLUTION'}
+                ? 'Evaluating...'
+                : 'Submit Solution'}
             </span>
           </button>
         </div>
@@ -138,47 +137,47 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
       {/* Expandable Console Body */}
       {isExpanded && (
-        <div className="p-4 sm:p-5 bg-[#080A0F] text-xs space-y-4">
+        <div className="p-4 bg-black/40 text-xs space-y-4">
           {latestSubmission ? (
-            <div className="space-y-4 font-mono">
+            <div className="space-y-4">
               {/* Telemetry Metric Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-[#121620] border border-white/10 rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
+                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
                     Passed Tests
                   </span>
-                  <span className="text-base font-black text-white mt-0.5 block">
+                  <span className="text-sm font-semibold text-white font-mono mt-0.5 block">
                     {latestSubmission.passedCount} / {latestSubmission.totalCount}
                   </span>
                 </div>
 
-                <div className="bg-[#121620] border border-white/10 rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
-                    Execution Time
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
+                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
+                    Runtime
                   </span>
-                  <span className="text-base font-black text-cyan-400 mt-0.5 block">
+                  <span className="text-sm font-semibold text-slate-200 font-mono mt-0.5 block">
                     {latestSubmission.runtimeSec !== undefined && latestSubmission.runtimeSec !== null
                       ? `${Math.round(latestSubmission.runtimeSec * 1000)} ms`
                       : 'N/A'}
                   </span>
                 </div>
 
-                <div className="bg-[#121620] border border-white/10 rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
-                    Memory Peak
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
+                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
+                    Memory
                   </span>
-                  <span className="text-base font-black text-slate-200 mt-0.5 block">
+                  <span className="text-sm font-semibold text-slate-200 font-mono mt-0.5 block">
                     {latestSubmission.memoryKb
                       ? `${Math.round(latestSubmission.memoryKb / 1024)} MB`
                       : 'N/A'}
                   </span>
                 </div>
 
-                <div className="bg-[#121620] border border-white/10 rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
-                    First Failure
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
+                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
+                    Failure Point
                   </span>
-                  <span className="text-base font-black mt-0.5 block">
+                  <span className="text-sm font-semibold font-mono mt-0.5 block">
                     {latestSubmission.failedCaseIndex !== null &&
                     latestSubmission.failedCaseIndex !== undefined ? (
                       <span className="text-rose-400">Case #{latestSubmission.failedCaseIndex}</span>
@@ -191,8 +190,8 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
               {/* Visual Test Case Badges */}
               {totalCount > 0 && (
-                <div className="bg-[#121620] border border-white/10 rounded-lg p-3 space-y-2">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-tight block">
+                <div className="bg-white/[0.015] border border-white/[0.05] rounded-lg p-3 space-y-2">
+                  <span className="text-[11px] text-slate-400 font-medium block">
                     Test Case Breakdown:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -204,12 +203,12 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
                       return (
                         <div
                           key={i}
-                          className={`px-2 py-1 rounded border text-[11px] font-mono font-bold flex items-center gap-1 ${
+                          className={`px-2 py-0.5 rounded border text-[11px] font-mono font-medium flex items-center gap-1 ${
                             isPass
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.2)]'
+                              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                               : isFailedFirst
-                              ? 'bg-rose-500/20 border-rose-500/50 text-rose-300 font-black shadow-[0_0_8px_rgba(255,42,95,0.3)]'
-                              : 'bg-white/5 border-white/5 text-slate-600'
+                              ? 'bg-rose-500/20 border-rose-500/30 text-rose-300 font-semibold'
+                              : 'bg-white/[0.02] border-white/[0.04] text-slate-600'
                           }`}
                         >
                           <span>#{caseNum}</span>
@@ -223,30 +222,23 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
               {/* Compiler Error / Diagnostics Box */}
               {latestSubmission.compilerOutput && (
-                <div className="border border-rose-500/30 rounded-lg bg-black p-3.5 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase text-rose-400 pb-1.5 border-b border-rose-500/20">
-                    <AlertOctagon className="w-4 h-4" />
-                    <span>Compiler Trace & Diagnostics:</span>
+                <div className="border border-rose-500/20 rounded-lg bg-black/60 p-3 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs text-rose-400 font-medium">
+                    <AlertOctagon className="w-3.5 h-3.5" />
+                    <span>Compiler Trace:</span>
                   </div>
-                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-rose-300">
+                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-rose-300/90">
                     {latestSubmission.compilerOutput}
                   </pre>
                 </div>
               )}
             </div>
           ) : (
-            <div className="text-slate-500 flex items-center gap-3 py-3">
-              <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                <Terminal className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div>
-                <p className="font-bold text-slate-200 text-xs sm:text-sm">
-                  Ready to test your algorithm.
-                </p>
-                <p className="text-slate-500 text-xs mt-0.5">
-                  Click <strong className="text-slate-300 font-mono">&quot;RUN TESTS&quot;</strong> to evaluate against sample cases, or <strong className="text-cyan-400 font-mono">&quot;SUBMIT SOLUTION&quot;</strong> to verify against the authoritative hidden test suite.
-                </p>
-              </div>
+            <div className="text-slate-500 flex items-center gap-3 py-2">
+              <Terminal className="w-4 h-4 text-slate-400 shrink-0" />
+              <p className="text-xs text-slate-400">
+                Ready to evaluate. Click <strong className="text-slate-200">&quot;Run Tests&quot;</strong> to test sample cases, or <strong className="text-white">&quot;Submit Solution&quot;</strong> for full evaluation.
+              </p>
             </div>
           )}
         </div>
