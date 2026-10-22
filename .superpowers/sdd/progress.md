@@ -6,7 +6,7 @@ Base commit: `8b0e6a9`
 
 ### Status Ledger
 - [x] Task 1: complete (commits 8b0e6a9..35d4009, review approved)
-- [ ] Task 2: Database & Prisma Setup
+- [x] Task 2: complete (commits 934893e..d10a908, review approved)
 - [ ] Task 3: Backend Judge0 Execution Service Module
 - [ ] Task 4: Real-time Battle Engine & Matchmaker
 - [ ] Task 5: Frontend Arcade Arena & Monaco Integration
