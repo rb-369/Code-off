@@ -224,10 +224,53 @@ export function useBattleSocket() {
 
     s.on('connect', () => {
       setConnected(true);
+      // Auto-rebind active match if reconnecting after a disconnect
+      if (activeMatchRef.current && !activeMatchRef.current.isPractice) {
+        s.emit(SOCKET_EVENTS.RECONNECT_ATTEMPT, {
+          matchId: activeMatchRef.current.matchId,
+          userId: user.id,
+        });
+      }
     });
 
     s.on('disconnect', () => {
       setConnected(false);
+    });
+
+    s.on(SOCKET_EVENTS.RECONNECT_SUCCESS, (snapshot: any) => {
+      if (snapshot && activeMatchRef.current) {
+        setActiveMatch((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            deadlineAt: Date.now() + (snapshot.timeRemainingSec || prev.timeLimitSec) * 1000,
+          };
+        });
+        if (snapshot.opponentStatus) {
+          setOpponentTelemetry((prev) => ({
+            ...prev,
+            ...snapshot.opponentStatus,
+          }));
+        }
+        if (snapshot.myStats?.strikes !== undefined) {
+          setMyStrikes(snapshot.myStats.strikes);
+        }
+      }
+    });
+
+    s.on(SOCKET_EVENTS.STATE_SYNC, (snapshot: any) => {
+      if (snapshot && activeMatchRef.current) {
+        if (snapshot.opponentStatus) {
+          setOpponentTelemetry((prev) => ({
+            ...prev,
+            ...snapshot.opponentStatus,
+          }));
+        }
+      }
+    });
+
+    s.on('reconnect_failed', (data: any) => {
+      console.warn('[BattleSocket] Reconnect failed:', data?.message);
     });
 
     s.on(SOCKET_EVENTS.QUEUE_STATUS, (data: any) => {

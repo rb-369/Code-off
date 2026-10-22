@@ -64,9 +64,9 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
   }, [isWinner]);
 
   // Resolve active user's actual trophy delta and new total based on player slot
-  const trophyDelta = isP1 ? summary.p1TrophyDelta : summary.p2TrophyDelta;
+  const trophyDelta = (isP1 ? summary.p1TrophyDelta : summary.p2TrophyDelta) ?? 0;
   const newTrophies = isP1 ? summary.p1NewTrophies : summary.p2NewTrophies;
-  const oppTrophyDelta = isP1 ? summary.p2TrophyDelta : summary.p1TrophyDelta;
+  const oppTrophyDelta = (isP1 ? summary.p2TrophyDelta : summary.p1TrophyDelta) ?? 0;
   const isMitigated = trophyDelta < 0 && trophyDelta > -20; // PRD close match mitigation
 
   return (
