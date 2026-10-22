@@ -31,7 +31,15 @@ export class AntiCheatService {
   // matchId -> list of telemetry events
   private telemetryLogs: Map<string, TelemetryRecord[]> = new Map();
 
-  private readonly PASTE_DEBOUNCE_MS = 5000; // 5 seconds debounce per PRD Section 7.1
+  private pasteDebounceMs = 5000; // 5 seconds debounce per PRD Section 7.1
+
+  public setPasteDebounceMs(ms: number): void {
+    this.pasteDebounceMs = ms;
+  }
+
+  public getPasteDebounceMs(): number {
+    return this.pasteDebounceMs;
+  }
 
   /**
    * Retrieves strike count for a given user in a match.
@@ -98,7 +106,7 @@ export class AntiCheatService {
       const userLastPaste = this.lastPasteTimestamp.get(matchId)!.get(userId) ?? 0;
 
       // Debounce check: within 5000ms, ignore duplicate pastes
-      if (now - userLastPaste < this.PASTE_DEBOUNCE_MS) {
+      if (now - userLastPaste < this.pasteDebounceMs) {
         return {
           strikeCount: currentStrikes,
           action: 'NONE',
@@ -171,6 +179,7 @@ export class AntiCheatService {
     this.strikes.clear();
     this.lastPasteTimestamp.clear();
     this.telemetryLogs.clear();
+    this.pasteDebounceMs = 5000;
   }
 }
 

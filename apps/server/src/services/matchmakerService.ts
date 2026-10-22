@@ -3,6 +3,7 @@
 // ==========================================
 
 import { GameMode } from '@code-off/shared';
+import { ProblemSeedData } from '@code-off/db';
 
 export interface QueuePlayer {
   userId: string;
@@ -13,6 +14,7 @@ export interface QueuePlayer {
   mode: GameMode;
   isRanked: boolean;
   queuedAt: number; // epoch ms
+  preferredProblem?: ProblemSeedData;
 }
 
 export interface QueueStatus {

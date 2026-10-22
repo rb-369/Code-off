@@ -190,6 +190,9 @@ export class BattleResolutionService {
       loser.submissionCount === 0 ||
       loser.passedCount === 0
     ) {
+      if (loser.trophies < 500 && !loser.forfeited && loser.strikes < 3) {
+        return baseLoss; // Full beginner tier protection: max loss -5 (PRD 5.1)
+      }
       return -32; // Maximum penalty without protection (PRD 5.3)
     }
 

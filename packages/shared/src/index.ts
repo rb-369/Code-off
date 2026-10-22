@@ -76,6 +76,7 @@ export const SOCKET_EVENTS = {
   JOIN_PRIVATE_ROOM: 'join_private_room',
   TYPING_INDICATOR: 'typing_indicator',
   ANTI_CHEAT_ACTION: 'anti_cheat_action',
+  STATE_SYNC: 'state_sync',
 } as const;
 
 export type SocketEventName = typeof SOCKET_EVENTS[keyof typeof SOCKET_EVENTS];

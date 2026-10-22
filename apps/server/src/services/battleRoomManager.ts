@@ -11,6 +11,7 @@ import {
   SubmissionResult,
   MatchSummary,
   ProblemData,
+  SOCKET_EVENTS,
   CONFIG_DRAW_WINDOW_MS,
   CONFIG_RECONNECT_GRACE_SEC,
 } from '@code-off/shared';
@@ -541,6 +542,16 @@ export class BattleRoomManager {
           isTyping: false,
         },
         opponent.socketId
+      );
+    }
+
+    // Broadcast submission result immediately to the submitter before draw window wait
+    if (this.onBroadcast) {
+      this.onBroadcast(
+        room,
+        SOCKET_EVENTS.SUBMISSION_UPDATE,
+        evalResult,
+        player.socketId
       );
     }
 

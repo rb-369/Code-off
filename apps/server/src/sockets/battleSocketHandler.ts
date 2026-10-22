@@ -11,6 +11,7 @@ import {
 import { matchmakerService, QueuePlayer } from '../services/matchmakerService';
 import { battleRoomManager, BattleRoom, RoomPlayer } from '../services/battleRoomManager';
 import { antiCheatService } from '../services/antiCheatService';
+import { SEED_PROBLEMS } from '@code-off/db';
 
 export function setupBattleSockets(io: SocketIOServer): {
   processMatchmakerQueue: () => void;
@@ -49,6 +50,7 @@ export function setupBattleSockets(io: SocketIOServer): {
         {
           mode: p1.mode,
           isRanked: p1.isRanked,
+          problem: p1.preferredProblem || p2.preferredProblem,
         }
       );
 
@@ -101,6 +103,9 @@ export function setupBattleSockets(io: SocketIOServer): {
         const trophies = typeof payload?.trophies === 'number' ? payload.trophies : 0;
         const mode = payload?.mode || GameMode.CLASSIC_DUEL;
         const isRanked = payload?.isRanked !== undefined ? payload.isRanked : true;
+        const preferredProblem = payload?.problemSlug
+          ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
+          : payload?.preferredProblem;
 
         const player: QueuePlayer = {
           userId,
@@ -111,6 +116,7 @@ export function setupBattleSockets(io: SocketIOServer): {
           mode,
           isRanked,
           queuedAt: Date.now(),
+          preferredProblem,
         };
 
         matchmakerService.enqueue(player);
@@ -148,6 +154,10 @@ export function setupBattleSockets(io: SocketIOServer): {
         const username = payload?.username || `Host#${socket.id.substring(0, 4)}`;
         const mode = payload?.mode || GameMode.CLASSIC_DUEL;
 
+        const preferredProblem = payload?.problemSlug
+          ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
+          : payload?.preferredProblem;
+
         const host: QueuePlayer = {
           userId,
           username,
@@ -157,6 +167,7 @@ export function setupBattleSockets(io: SocketIOServer): {
           mode,
           isRanked: false,
           queuedAt: Date.now(),
+          preferredProblem,
         };
 
         const { roomCode } = matchmakerService.createPrivateRoom(host, mode);
@@ -178,6 +189,10 @@ export function setupBattleSockets(io: SocketIOServer): {
           return;
         }
 
+        const preferredProblem = payload?.problemSlug
+          ? SEED_PROBLEMS.find((p) => p.slug === payload.problemSlug)
+          : payload?.preferredProblem;
+
         const guest: QueuePlayer = {
           userId,
           username,
@@ -187,6 +202,7 @@ export function setupBattleSockets(io: SocketIOServer): {
           mode: payload?.mode || GameMode.CLASSIC_DUEL,
           isRanked: false,
           queuedAt: Date.now(),
+          preferredProblem,
         };
 
         const result = matchmakerService.joinPrivateRoom(roomCode, guest);
@@ -214,6 +230,7 @@ export function setupBattleSockets(io: SocketIOServer): {
           {
             isRanked: false,
             mode: result.room.mode,
+            problem: host.preferredProblem || guest.preferredProblem,
           }
         );
 
@@ -279,16 +296,14 @@ export function setupBattleSockets(io: SocketIOServer): {
 
         const userId = player.userId;
 
-        const response = await battleRoomManager.submitCode(matchId, userId, {
+        await battleRoomManager.submitCode(matchId, userId, {
           languageId: payload.languageId,
           sourceCode: payload.sourceCode,
           idempotencyKey: payload.idempotencyKey,
         });
 
-        // Send submission update to submitter
-        socket.emit(SOCKET_EVENTS.SUBMISSION_UPDATE, response.result);
-
-        // Note: match_ended is broadcast automatically by battleRoomManager.finalizeMatch via onBroadcast
+        // Note: SUBMISSION_UPDATE is broadcast immediately to the submitter by battleRoomManager,
+        // and match_ended is broadcast automatically by battleRoomManager.finalizeMatch via onBroadcast
       } catch (err: any) {
         socket.emit('error', { message: err?.message || 'Submission evaluation failed' });
       }
@@ -378,6 +393,7 @@ export function setupBattleSockets(io: SocketIOServer): {
           if (result.success && result.room) {
             socket.join(`match:${result.room.id}`);
             socket.emit(SOCKET_EVENTS.RECONNECT_SUCCESS, result.stateSnapshot);
+            socket.emit(SOCKET_EVENTS.STATE_SYNC, result.stateSnapshot);
           } else {
             socket.emit('reconnect_failed', { message: result.error });
           }
