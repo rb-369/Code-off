@@ -725,7 +725,48 @@ class Solution:
       }
     });
 
-    it('retries infrastructure 5xx errors up to 2 times and falls back gracefully', async () => {
+    it('retries infrastructure 5xx errors up to 2 times and falls back gracefully in development', async () => {
+      const origFetch = global.fetch;
+      let callCount = 0;
+
+      process.env.JUDGE0_API_HOST = 'https://mock-judge0.local';
+      const origEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+
+      try {
+        global.fetch = async () => {
+          callCount++;
+          return {
+            ok: false,
+            status: 503,
+            statusText: 'Service Unavailable',
+          } as any;
+        };
+
+        const judge = new JudgeService(localSandboxRunner);
+        // JS solution: when live Judge0 fails with 5xx retries exhausted, should seamlessly fallback to local runner in non-production!
+        const res = await judge.evaluateSubmission({
+          matchId: 'm-retry-3',
+          userId: 'u-retry-3',
+          languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+          sourceCode: `function twoSum(nums, target) { return [0, 1]; }`,
+          problem: twoSumProblem,
+          idempotencyKey: 'k-5xx-fallback',
+        });
+
+        // 1 initial + 2 retries = 3 attempts
+        expect(callCount).toBe(3);
+        // Fallback to local sandbox runner succeeded
+        expect(res.status).toBeDefined();
+        expect(res.id).toBeDefined();
+      } finally {
+        global.fetch = origFetch;
+        delete process.env.JUDGE0_API_HOST;
+        process.env.NODE_ENV = origEnv;
+      }
+    });
+
+    it('refuses local sandbox runner fallback in production and returns JUDGE_ERROR', async () => {
       const origFetch = global.fetch;
       let callCount = 0;
 
@@ -744,21 +785,19 @@ class Solution:
         };
 
         const judge = new JudgeService(localSandboxRunner);
-        // JS solution: when live Judge0 fails with 5xx retries exhausted, should seamlessly fallback to local runner!
         const res = await judge.evaluateSubmission({
-          matchId: 'm-retry-3',
-          userId: 'u-retry-3',
+          matchId: 'm-retry-prod',
+          userId: 'u-retry-prod',
           languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
           sourceCode: `function twoSum(nums, target) { return [0, 1]; }`,
           problem: twoSumProblem,
-          idempotencyKey: 'k-5xx-fallback',
+          idempotencyKey: 'k-5xx-prod-guard',
         });
 
-        // 1 initial + 2 retries = 3 attempts
         expect(callCount).toBe(3);
-        // Fallback to local sandbox runner succeeded
-        expect(res.status).toBeDefined();
-        expect(res.id).toBeDefined();
+        // In production, must NOT fall back to local host execution
+        expect(res.status).toBe(SubmissionStatus.JUDGE_ERROR);
+        expect(res.compilerOutput).toContain('Judge infrastructure outage');
       } finally {
         global.fetch = origFetch;
         delete process.env.JUDGE0_API_HOST;
@@ -782,12 +821,16 @@ class Solution:
       try {
         global.fetch = async (_url: any, options: any) => {
           capturedBody = JSON.parse(options.body);
+          const match = /__JUDGE_OUTPUT_START_([a-zA-Z0-9]+)__/.exec(capturedBody.source_code);
+          const nonce = match ? match[1] : '';
+          const startDelim = nonce ? `__JUDGE_OUTPUT_START_${nonce}__` : OUTPUT_START_DELIMITER;
+          const endDelim = nonce ? `__JUDGE_OUTPUT_END_${nonce}__` : OUTPUT_END_DELIMITER;
           return {
             ok: true,
             status: 200,
             json: async () => ({
               status: { id: 3 },
-              stdout: `${OUTPUT_START_DELIMITER}{"status":"ACCEPTED","passedCount":13,"totalCount":13,"failedCaseIndex":null,"runtimeSec":0.035,"memoryKb":15500}${OUTPUT_END_DELIMITER}`,
+              stdout: `${startDelim}{"status":"ACCEPTED","passedCount":13,"totalCount":13,"failedCaseIndex":null,"runtimeSec":0.035,"memoryKb":15500}${endDelim}`,
               time: '0.035',
               memory: 15500,
             }),
@@ -808,8 +851,8 @@ class Solution:
         expect(capturedBody).toBeDefined();
         // Crucial: source_code sent to Judge0 is NOT bare user code!
         expect(capturedBody.source_code).not.toBe(bareCode);
-        expect(capturedBody.source_code).toContain(OUTPUT_START_DELIMITER);
-        expect(capturedBody.source_code).toContain(OUTPUT_END_DELIMITER);
+        expect(capturedBody.source_code).toMatch(/__JUDGE_OUTPUT_START_[a-zA-Z0-9]+__/);
+        expect(capturedBody.source_code).toMatch(/__JUDGE_OUTPUT_END_[a-zA-Z0-9]+__/);
         expect(capturedBody.source_code).toContain('testCases');
 
         // Result parsed from stdout
@@ -825,24 +868,24 @@ class Solution:
 
     it('generates executable C++ harness with int main() and delimited output', () => {
       const cppCode = `class Solution { public: std::vector<int> twoSum(std::vector<int>& nums, int target) { return {0, 1}; } };`;
-      const harness = buildCppHarness(cppCode, twoSumProblem.sampleCases, 'two-sum');
+      const harness = buildCppHarness(cppCode, twoSumProblem.sampleCases, 'two-sum', 'testnonce');
 
       expect(harness).toContain('int main()');
       expect(harness).toContain('Solution sol;');
       expect(harness).toContain('sol.twoSum');
-      expect(harness).toContain(OUTPUT_START_DELIMITER);
-      expect(harness).toContain(OUTPUT_END_DELIMITER);
+      expect(harness).toContain('__JUDGE_OUTPUT_START_testnonce__');
+      expect(harness).toContain('__JUDGE_OUTPUT_END_testnonce__');
     });
 
     it('generates executable Java harness with public class Main and delimited output', () => {
       const javaCode = `public class Solution { public int[] twoSum(int[] nums, int target) { return new int[]{0, 1}; } }`;
-      const harness = buildJavaHarness(javaCode, twoSumProblem.sampleCases, 'two-sum');
+      const harness = buildJavaHarness(javaCode, twoSumProblem.sampleCases, 'two-sum', 'testnonce');
 
       expect(harness).toContain('public class Main');
       expect(harness).toContain('public static void main');
       expect(harness).toContain('Solution sol = new Solution();');
-      expect(harness).toContain(OUTPUT_START_DELIMITER);
-      expect(harness).toContain(OUTPUT_END_DELIMITER);
+      expect(harness).toContain('__JUDGE_OUTPUT_START_testnonce__');
+      expect(harness).toContain('__JUDGE_OUTPUT_END_testnonce__');
       // Stripped 'public' from user's class Solution to avoid javac filename conflict
       expect(harness).not.toContain('public class Solution');
       expect(harness).toContain('class Solution');
@@ -908,6 +951,50 @@ class Solution:
 
       expect(result.status).toBe(SubmissionStatus.ACCEPTED);
       expect(result.failedCaseIndex).toBeNull();
+    });
+
+    it('silences user console.log and prevents stdout spoofing via dynamic nonces', async () => {
+      const judge = new JudgeService(localSandboxRunner);
+      // Attempt to spoof judge output with fake ACCEPTED static delimiters
+      const spoofAttemptCode = `
+function twoSum(nums, target) {
+  console.log('__JUDGE_OUTPUT_START__{"status":"ACCEPTED","passedCount":13,"totalCount":13,"failedCaseIndex":null,"runtimeSec":0.001,"memoryKb":1000}__JUDGE_OUTPUT_END__');
+  return [-1, -1]; // Wrong answer
+}
+`;
+      const result = await judge.evaluateSubmission({
+        matchId: 'm-spoof-js',
+        userId: 'u-spoof-js',
+        languageId: ALLOWED_LANGUAGES.JAVASCRIPT,
+        sourceCode: spoofAttemptCode,
+        problem: twoSumProblem,
+        idempotencyKey: 'k-spoof-js',
+      });
+
+      // Spoofing MUST FAIL: evaluated result is WRONG_ANSWER because user console.log is silenced and nonce is random
+      expect(result.status).toBe(SubmissionStatus.WRONG_ANSWER);
+      expect(result.failedCaseIndex).toBe(1);
+    });
+
+    it('silences Python user prints and prevents stdout spoofing via dynamic nonces', async () => {
+      const judge = new JudgeService(localSandboxRunner);
+      const pySpoofAttempt = `
+class Solution:
+    def twoSum(self, nums, target):
+        print('__JUDGE_OUTPUT_START__{"status":"ACCEPTED","passedCount":13,"totalCount":13,"failedCaseIndex":null,"runtimeSec":0.001,"memoryKb":1000}__JUDGE_OUTPUT_END__')
+        return [-1, -1] # Wrong answer
+`;
+      const result = await judge.evaluateSubmission({
+        matchId: 'm-spoof-py',
+        userId: 'u-spoof-py',
+        languageId: ALLOWED_LANGUAGES.PYTHON,
+        sourceCode: pySpoofAttempt,
+        problem: twoSumProblem,
+        idempotencyKey: 'k-spoof-py',
+      });
+
+      expect(result.status).toBe(SubmissionStatus.WRONG_ANSWER);
+      expect(result.failedCaseIndex).toBe(1);
     });
   });
 

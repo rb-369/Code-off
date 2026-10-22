@@ -10,18 +10,59 @@ export const OUTPUT_START_DELIMITER = '__JUDGE_OUTPUT_START__';
 export const OUTPUT_END_DELIMITER = '__JUDGE_OUTPUT_END__';
 
 /**
- * Parses delimited judge output JSON from process stdout.
+ * Returns delimiters dynamically parameterized with a unique submission nonce.
  */
-export function parseJudgeOutput(rawOutput: string): RawJudgeResult | null {
+export function getOutputDelimiters(submissionNonce?: string): { start: string; end: string } {
+  if (submissionNonce) {
+    return {
+      start: `__JUDGE_OUTPUT_START_${submissionNonce}__`,
+      end: `__JUDGE_OUTPUT_END_${submissionNonce}__`,
+    };
+  }
+  return {
+    start: OUTPUT_START_DELIMITER,
+    end: OUTPUT_END_DELIMITER,
+  };
+}
+
+/**
+ * Parses delimited judge output JSON from process stdout.
+ * When a submissionNonce is provided, strictly validates that the dynamic nonce delimiters match.
+ */
+export function parseJudgeOutput(rawOutput: string, submissionNonce?: string): RawJudgeResult | null {
   if (!rawOutput) return null;
-  const startIdx = rawOutput.indexOf(OUTPUT_START_DELIMITER);
-  const endIdx = rawOutput.indexOf(OUTPUT_END_DELIMITER);
+
+  let startIdx = -1;
+  let endIdx = -1;
+  let startDelimLen = 0;
+
+  if (submissionNonce) {
+    const { start: startDelim, end: endDelim } = getOutputDelimiters(submissionNonce);
+    startIdx = rawOutput.indexOf(startDelim);
+    endIdx = rawOutput.indexOf(endDelim);
+    startDelimLen = startDelim.length;
+  } else {
+    // Check if output contains dynamic nonce delimiters first
+    const dynamicMatch = /__JUDGE_OUTPUT_START_([a-zA-Z0-9]+)__/.exec(rawOutput);
+    if (dynamicMatch) {
+      const nonce = dynamicMatch[1];
+      const startDelim = `__JUDGE_OUTPUT_START_${nonce}__`;
+      const endDelim = `__JUDGE_OUTPUT_END_${nonce}__`;
+      startIdx = rawOutput.indexOf(startDelim);
+      endIdx = rawOutput.indexOf(endDelim);
+      startDelimLen = startDelim.length;
+    } else {
+      startIdx = rawOutput.indexOf(OUTPUT_START_DELIMITER);
+      endIdx = rawOutput.indexOf(OUTPUT_END_DELIMITER);
+      startDelimLen = OUTPUT_START_DELIMITER.length;
+    }
+  }
 
   if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
     return null;
   }
 
-  const jsonStr = rawOutput.substring(startIdx + OUTPUT_START_DELIMITER.length, endIdx).trim();
+  const jsonStr = rawOutput.substring(startIdx + startDelimLen, endIdx).trim();
   try {
     const data = JSON.parse(jsonStr);
     const failedIdx =
@@ -107,8 +148,10 @@ export function extractPythonFunctionNames(sourceCode: string): string[] {
 export function buildJsHarness(
   sourceCode: string,
   testCases: TestCasePayload[],
-  problemSlug?: string
+  problemSlug?: string,
+  submissionNonce?: string
 ): string {
+  const { start: startDelim, end: endDelim } = getOutputDelimiters(submissionNonce);
   const sanitizedSlug = problemSlug || '';
   const serializedCases = JSON.stringify(testCases);
   const candidateNames = extractJsFunctionNames(sourceCode);
@@ -116,6 +159,17 @@ export function buildJsHarness(
   return `
 // Server-Side Injected Test Harness (JavaScript)
 (function() {
+  const _origStdoutWrite = process.stdout.write.bind(process.stdout);
+  const _noop = function() { return true; };
+
+  // Silence user console and stdout during execution so user prints cannot leak or tamper with test output
+  console.log = _noop;
+  console.info = _noop;
+  console.warn = _noop;
+  console.error = _noop;
+  console.debug = _noop;
+  process.stdout.write = _noop;
+
   function ListNode(val, next) {
     this.val = (val === undefined ? 0 : val);
     this.next = (next === undefined ? null : next);
@@ -283,7 +337,7 @@ export function buildJsHarness(
       memoryKb,
     };
 
-    process.stdout.write('${OUTPUT_START_DELIMITER}' + JSON.stringify(output) + '${OUTPUT_END_DELIMITER}\\n');
+    _origStdoutWrite('${startDelim}' + JSON.stringify(output) + '${endDelim}\\n');
   })(userExports);
 })();
 `;
@@ -295,15 +349,22 @@ export function buildJsHarness(
 export function buildPythonHarness(
   sourceCode: string,
   testCases: TestCasePayload[],
-  problemSlug?: string
+  problemSlug?: string,
+  submissionNonce?: string
 ): string {
+  const { start: startDelim, end: endDelim } = getOutputDelimiters(submissionNonce);
   const sanitizedSlug = problemSlug || '';
   const serializedCases = JSON.stringify(testCases);
   const candidateNames = extractPythonFunctionNames(sourceCode);
 
   return `
 # Server-Side Injected Test Harness (Python)
-import sys, json, time, tracemalloc
+import sys, json, time, tracemalloc, io
+
+_real_stdout = sys.stdout
+_blackhole = io.StringIO()
+# Silence stdout during user execution so prints cannot leak or tamper with test output
+sys.stdout = _blackhole
 
 class ListNode:
     def __init__(self, val=0, next=None):
@@ -447,7 +508,8 @@ out = {
     "runtimeSec": runtime_sec,
     "memoryKb": memory_kb
 }
-sys.stdout.write('${OUTPUT_START_DELIMITER}' + json.dumps(out) + '${OUTPUT_END_DELIMITER}\\n')
+_real_stdout.write('${startDelim}' + json.dumps(out) + '${endDelim}\\n')
+_real_stdout.flush()
 `;
 }
 
@@ -584,8 +646,10 @@ function generateCppCaseExecution(problemSlug: string | undefined, testCases: Te
 export function buildCppHarness(
   sourceCode: string,
   testCases: TestCasePayload[],
-  problemSlug?: string
+  problemSlug?: string,
+  submissionNonce?: string
 ): string {
+  const { start: startDelim, end: endDelim } = getOutputDelimiters(submissionNonce);
   const caseExecution = generateCppCaseExecution(problemSlug, testCases);
 
   return `
@@ -657,13 +721,13 @@ int main() {
     auto finish = std::chrono::high_resolution_clock::now();
     double runtimeSec = std::chrono::duration<double>(finish - start).count();
 
-    std::cout << "${OUTPUT_START_DELIMITER}{\\"status\\":\\"" 
+    std::cout << "${startDelim}{\\"status\\":\\"" 
               << (failedCaseIndex == 0 ? "ACCEPTED" : "WRONG_ANSWER") 
               << "\\",\\"passedCount\\":" << passedCount 
               << ",\\"totalCount\\":" << totalCount 
               << ",\\"failedCaseIndex\\":" << (failedCaseIndex == 0 ? "null" : std::to_string(failedCaseIndex))
               << ",\\"runtimeSec\\":" << runtimeSec 
-              << ",\\"memoryKb\\":16000}${OUTPUT_END_DELIMITER}\\n";
+              << ",\\"memoryKb\\":16000}${endDelim}\\n";
 
     return 0;
 }
@@ -802,8 +866,10 @@ function generateJavaCaseExecution(problemSlug: string | undefined, testCases: T
 export function buildJavaHarness(
   sourceCode: string,
   testCases: TestCasePayload[],
-  problemSlug?: string
+  problemSlug?: string,
+  submissionNonce?: string
 ): string {
+  const { start: startDelim, end: endDelim } = getOutputDelimiters(submissionNonce);
   // Strip public class Solution / ListNode to allow packaging into Main.java
   const sanitizedSource = sourceCode
     .replace(/public\s+class\s+Solution/g, 'class Solution')
@@ -868,7 +934,7 @@ public class Main {
         String status = failedCaseIndex == null ? "ACCEPTED" : "WRONG_ANSWER";
         String failedStr = failedCaseIndex == null ? "null" : String.valueOf(failedCaseIndex);
 
-        System.out.println("${OUTPUT_START_DELIMITER}{\\"status\\":\\"" + status + "\\",\\"passedCount\\":" + passedCount + ",\\"totalCount\\":" + totalCount + ",\\"failedCaseIndex\\":" + failedStr + ",\\"runtimeSec\\":" + runtimeSec + ",\\"memoryKb\\":16000}${OUTPUT_END_DELIMITER}");
+        System.out.println("${startDelim}{\\"status\\":\\"" + status + "\\",\\"passedCount\\":" + passedCount + ",\\"totalCount\\":" + totalCount + ",\\"failedCaseIndex\\":" + failedStr + ",\\"runtimeSec\\":" + runtimeSec + ",\\"memoryKb\\":16000}${endDelim}");
     }
 }
 `;
@@ -881,17 +947,18 @@ export function buildHarness(
   languageId: number,
   sourceCode: string,
   testCases: TestCasePayload[],
-  problemSlug?: string
+  problemSlug?: string,
+  submissionNonce?: string
 ): string {
   switch (languageId) {
     case ALLOWED_LANGUAGES.JAVASCRIPT:
-      return buildJsHarness(sourceCode, testCases, problemSlug);
+      return buildJsHarness(sourceCode, testCases, problemSlug, submissionNonce);
     case ALLOWED_LANGUAGES.PYTHON:
-      return buildPythonHarness(sourceCode, testCases, problemSlug);
+      return buildPythonHarness(sourceCode, testCases, problemSlug, submissionNonce);
     case ALLOWED_LANGUAGES.CPP:
-      return buildCppHarness(sourceCode, testCases, problemSlug);
+      return buildCppHarness(sourceCode, testCases, problemSlug, submissionNonce);
     case ALLOWED_LANGUAGES.JAVA:
-      return buildJavaHarness(sourceCode, testCases, problemSlug);
+      return buildJavaHarness(sourceCode, testCases, problemSlug, submissionNonce);
     default:
       throw new Error(`Unsupported language ID ${languageId} for harness generation`);
   }

@@ -21,6 +21,8 @@ import { battleResolutionService, BattleResolutionService } from './battleResolu
 import { antiCheatService, AntiCheatService } from './antiCheatService';
 import { rateLimiter, submissionRateLimiter, SubmissionRateLimiter } from './submissionRateLimiter';
 
+export const EVICTION_DELAY_MS = 10 * 60 * 1000; // 10 minutes post-match grace
+
 export interface RoomPlayer {
   userId: string;
   username: string;
@@ -57,6 +59,7 @@ export interface BattleRoom {
   reconnectTimers: Map<string, NodeJS.Timeout>;
   resolution: MatchSummary | null;
   isResolving: boolean;
+  evictionTimer?: NodeJS.Timeout | null;
 }
 
 export interface BattleRoomManagerOptions {
@@ -68,6 +71,7 @@ export interface BattleRoomManagerOptions {
   reconnectGraceSec?: number;
   judgingGraceSec?: number;
   defaultMatchDurationSec?: number;
+  evictionDelayMs?: number;
   dbClient?: any;
 }
 
@@ -87,6 +91,7 @@ export class BattleRoomManager {
   public reconnectGraceSec: number;
   public judgingGraceSec: number;
   public defaultMatchDurationSec: number;
+  public evictionDelayMs: number;
   private dbClient?: any;
 
   // Optional event broadcaster callback for Socket.IO dispatching
@@ -101,6 +106,7 @@ export class BattleRoomManager {
     this.reconnectGraceSec = options.reconnectGraceSec ?? CONFIG_RECONNECT_GRACE_SEC;
     this.judgingGraceSec = options.judgingGraceSec ?? 10;
     this.defaultMatchDurationSec = options.defaultMatchDurationSec ?? 900; // 15 minutes default
+    this.evictionDelayMs = options.evictionDelayMs ?? EVICTION_DELAY_MS;
     this.dbClient = options.dbClient !== undefined ? options.dbClient : prisma;
   }
 
@@ -830,7 +836,58 @@ export class BattleRoomManager {
       this.onBroadcast(room, 'match_ended', summary);
     }
 
+    // Schedule delayed room eviction after post-match grace (10 minutes)
+    if (this.evictionDelayMs > 0) {
+      if (room.evictionTimer) {
+        clearTimeout(room.evictionTimer);
+      }
+      room.evictionTimer = setTimeout(() => {
+        this.evictRoom(room.id);
+      }, this.evictionDelayMs);
+    }
+
     return summary;
+  }
+
+  /**
+   * Cleans up room, user mappings, and socket mappings after post-match grace.
+   */
+  public evictRoom(roomId: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room) return false;
+
+    if (room.evictionTimer) {
+      clearTimeout(room.evictionTimer);
+      room.evictionTimer = null;
+    }
+
+    if (this.userToRoom.get(room.playerA.userId) === roomId) {
+      this.userToRoom.delete(room.playerA.userId);
+    }
+    if (this.userToRoom.get(room.playerB.userId) === roomId) {
+      this.userToRoom.delete(room.playerB.userId);
+    }
+
+    if (this.socketToRoom.get(room.playerA.socketId) === roomId) {
+      this.socketToRoom.delete(room.playerA.socketId);
+    }
+    if (this.socketToRoom.get(room.playerB.socketId) === roomId) {
+      this.socketToRoom.delete(room.playerB.socketId);
+    }
+
+    this.rooms.delete(roomId);
+    return true;
+  }
+
+  /**
+   * Cancels a pending eviction timer for a room (useful for testing).
+   */
+  public cancelEviction(roomId: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room || !room.evictionTimer) return false;
+    clearTimeout(room.evictionTimer);
+    room.evictionTimer = null;
+    return true;
   }
 
   /**
@@ -841,6 +898,7 @@ export class BattleRoomManager {
       if (room.deadlineTimer) clearTimeout(room.deadlineTimer);
       if (room.drawTimer) clearTimeout(room.drawTimer);
       if (room.judgingTimer) clearTimeout(room.judgingTimer);
+      if (room.evictionTimer) clearTimeout(room.evictionTimer);
       for (const t of room.reconnectTimers.values()) clearTimeout(t);
     }
     this.rooms.clear();

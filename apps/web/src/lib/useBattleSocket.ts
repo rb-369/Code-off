@@ -16,6 +16,8 @@ import {
   MatchSummary,
   UserSession,
   AccountType,
+  SubmissionStatus,
+  ResultVerdict,
 } from '@code-off/shared';
 import { soundManager } from './soundManager';
 
@@ -489,7 +491,7 @@ export function useBattleSocket() {
           const passedCount = 12; // Complete solution
           const res: SubmissionResult = {
             id: 'sub_sim_' + Date.now(),
-            status: 40 as any, // ACCEPTED
+            status: SubmissionStatus.ACCEPTED,
             passedCount,
             totalCount,
             runtimeSec: 0.082,
@@ -501,7 +503,7 @@ export function useBattleSocket() {
           setTimeout(() => {
             const summary: MatchSummary = {
               matchId: activeMatch.matchId,
-              verdict: 'PLAYER_A_WIN' as any,
+              verdict: ResultVerdict.PLAYER_A_WIN,
               winnerId: user.id,
               p1TrophyDelta: 30,
               p2TrophyDelta: -15,

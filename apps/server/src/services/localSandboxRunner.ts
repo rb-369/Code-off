@@ -3,6 +3,7 @@
 // ==========================================
 
 import { spawn } from 'child_process';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -28,6 +29,7 @@ export interface SandboxExecutionOptions {
   testCases: TestCasePayload[];
   problemSlug?: string;
   timeoutMs?: number;
+  submissionNonce?: string;
 }
 
 export interface RawJudgeResult {
@@ -59,13 +61,14 @@ export class LocalSandboxRunner {
    * Supports JavaScript (63) and Python 3 (71).
    */
   public async execute(options: SandboxExecutionOptions): Promise<RawJudgeResult> {
-    const { languageId, sourceCode, testCases, problemSlug, timeoutMs } = options;
+    const { languageId, sourceCode, testCases, problemSlug, timeoutMs, submissionNonce } = options;
     const effectiveTimeoutMs = timeoutMs || JUDGE_LIMITS.CPU_TIME_LIMIT_SEC * 1000;
+    const effectiveNonce = submissionNonce || crypto.randomUUID().replace(/-/g, '');
 
     if (languageId === ALLOWED_LANGUAGES.JAVASCRIPT) {
-      return this.executeJavaScript(sourceCode, testCases, problemSlug, effectiveTimeoutMs);
+      return this.executeJavaScript(sourceCode, testCases, problemSlug, effectiveTimeoutMs, effectiveNonce);
     } else if (languageId === ALLOWED_LANGUAGES.PYTHON) {
-      return this.executePython(sourceCode, testCases, problemSlug, effectiveTimeoutMs);
+      return this.executePython(sourceCode, testCases, problemSlug, effectiveTimeoutMs, effectiveNonce);
     } else {
       return {
         status: SubmissionStatus.JUDGE_ERROR,
@@ -86,7 +89,8 @@ export class LocalSandboxRunner {
     sourceCode: string,
     testCases: TestCasePayload[],
     problemSlug?: string,
-    timeoutMs = 2000
+    timeoutMs = 2000,
+    submissionNonce?: string
   ): Promise<RawJudgeResult> {
     // 1. Fast static syntax check
     try {
@@ -108,7 +112,7 @@ export class LocalSandboxRunner {
     }
 
     // 2. Generate injected test harness with scope isolation
-    const harnessCode = buildJsHarness(sourceCode, testCases, problemSlug);
+    const harnessCode = buildJsHarness(sourceCode, testCases, problemSlug, submissionNonce);
     const tempFile = path.join(this.tempDir, `run-${uuidv4()}.cjs`);
 
     try {
@@ -118,7 +122,8 @@ export class LocalSandboxRunner {
         'node',
         ['--max-old-space-size=256', tempFile],
         timeoutMs,
-        testCases.length
+        testCases.length,
+        submissionNonce
       );
       return result;
     } finally {
@@ -139,7 +144,8 @@ export class LocalSandboxRunner {
     sourceCode: string,
     testCases: TestCasePayload[],
     problemSlug?: string,
-    timeoutMs = 2000
+    timeoutMs = 2000,
+    submissionNonce?: string
   ): Promise<RawJudgeResult> {
     // 1. Fast static syntax check with ast.parse
     const syntaxCheckScript = `
@@ -192,7 +198,7 @@ except IndentationError as e:
     }
 
     // 2. Generate injected test harness with namespace isolation
-    const harnessCode = buildPythonHarness(sourceCode, testCases, problemSlug);
+    const harnessCode = buildPythonHarness(sourceCode, testCases, problemSlug, submissionNonce);
     const tempFile = path.join(this.tempDir, `run-${uuidv4()}.py`);
 
     try {
@@ -203,7 +209,8 @@ except IndentationError as e:
         pyCmd,
         [tempFile],
         timeoutMs,
-        testCases.length
+        testCases.length,
+        submissionNonce
       );
       return result;
     } finally {
@@ -224,7 +231,8 @@ except IndentationError as e:
     command: string,
     args: string[],
     timeoutMs: number,
-    totalCasesCount: number
+    totalCasesCount: number,
+    submissionNonce?: string
   ): Promise<RawJudgeResult> {
     return new Promise((resolve) => {
       let stdout = '';
@@ -312,7 +320,7 @@ except IndentationError as e:
         }
 
         // Try extracting delimited judge output
-        const parsed = parseJudgeOutput(stdout);
+        const parsed = parseJudgeOutput(stdout, submissionNonce);
         if (parsed) {
           return resolve(parsed);
         }

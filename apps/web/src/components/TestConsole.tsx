@@ -177,7 +177,7 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
                   <span className="text-sm font-black text-black">
                     {latestSubmission.failedCaseIndex !== null &&
                     latestSubmission.failedCaseIndex !== undefined
-                      ? `Case #${latestSubmission.failedCaseIndex + 1}`
+                      ? `Case #${latestSubmission.failedCaseIndex}`
                       : 'None (Clean)'}
                   </span>
                 </div>

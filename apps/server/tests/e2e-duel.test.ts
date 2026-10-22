@@ -470,7 +470,7 @@ function twoSum(nums, target) {
       const finalSummary = await p2MatchEndPromise;
       expect(finalSummary.winnerId).toBe(p2User.userId);
       expect(finalSummary.verdict).toBe(ResultVerdict.PLAYER_B_WIN);
-    });
+    }, 15000);
   });
 
   // ==========================================

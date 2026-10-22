@@ -1418,4 +1418,78 @@ describe('Task 4: Real-Time Battle Engine, Matchmaker, and Socket.IO Arena', () 
       await new Promise<void>((resolve) => testServer.close(() => resolve()));
     });
   });
+
+  // ==========================================
+  // 10. Completed Battle Room Eviction & Memory Reclaim
+  // ==========================================
+  describe('10. Completed Battle Room Eviction & Memory Reclaim', () => {
+    let mockDb: any;
+
+    beforeEach(() => {
+      mockDb = {
+        match: {
+          create: vi.fn().mockResolvedValue({ id: 'm1' }),
+          update: vi.fn().mockResolvedValue({ id: 'm1' }),
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        user: {
+          update: vi.fn().mockResolvedValue({}),
+        },
+        $transaction: vi.fn().mockImplementation(async (callback: any) => {
+          return callback(mockDb);
+        }),
+      };
+    });
+
+    it('schedules delayed eviction timer upon match finalization', async () => {
+      const roomManager = new BattleRoomManager({
+        dbClient: mockDb,
+        evictionDelayMs: 50, // Short delay for test
+      });
+
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      expect(roomManager.getRoom(room.id)).toBeDefined();
+      expect(room.evictionTimer).toBeUndefined();
+
+      // Finalize match via forfeit
+      await roomManager.resolveForfeit(room, 'bob', 'Bob forfeited');
+
+      expect(room.status).toBe(MatchStatus.FORFEITED);
+      expect(room.evictionTimer).toBeDefined();
+
+      // Wait for 50ms eviction timer to fire
+      await new Promise((r) => setTimeout(r, 80));
+
+      // Room and user/socket mappings must now be evicted
+      expect(roomManager.getRoom(room.id)).toBeUndefined();
+      expect(roomManager.getRoomByUserId('alice')).toBeUndefined();
+      expect(roomManager.getRoomByUserId('bob')).toBeUndefined();
+      expect(roomManager.getRoomBySocketId('s1')).toBeUndefined();
+      expect(roomManager.getRoomBySocketId('s2')).toBeUndefined();
+    });
+
+    it('cancels pending eviction timers on clear()', async () => {
+      const roomManager = new BattleRoomManager({
+        dbClient: mockDb,
+        evictionDelayMs: 60000, // 1 minute
+      });
+
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      await roomManager.resolveForfeit(room, 'bob', 'Bob forfeited');
+      expect(room.evictionTimer).toBeDefined();
+
+      roomManager.clear();
+      expect(roomManager.getRoom(room.id)).toBeUndefined();
+    });
+  });
 });

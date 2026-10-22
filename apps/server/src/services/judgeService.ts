@@ -2,6 +2,7 @@
 // Code Off - Judge Execution Service
 // ==========================================
 
+import * as crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ProblemData,
@@ -116,12 +117,16 @@ export class JudgeService implements JudgeExecutionService {
       // 4. Resolve test cases (sample + hidden cases)
       const allTestCases = this.resolveTestCases(problem);
 
+      // Cryptographically random nonce per submission to prevent stdout delimiter spoofing
+      const submissionNonce = crypto.randomUUID().replace(/-/g, '');
+
       // 5. Evaluate via Judge0 or Local Sandbox Runner
       const rawResult = await this.dispatchExecution({
         languageId,
         sourceCode,
         testCases: allTestCases,
         problemSlug: problem.slug,
+        submissionNonce,
       });
 
       // 6. Build sanitized SubmissionResult with strict confidentiality guarantees
@@ -185,15 +190,27 @@ export class JudgeService implements JudgeExecutionService {
     sourceCode: string;
     testCases: TestCasePayload[];
     problemSlug?: string;
+    submissionNonce: string;
   }): Promise<RawJudgeResult> {
     const config = getJudge0Config();
     const isTestEnv = process.env.NODE_ENV === 'test';
+    const isProdEnv = process.env.NODE_ENV === 'production';
 
     // Route to local sandbox if:
     // - No Judge0 API host is configured
     // - In test environment
-    // - Language is JS or Python
     if (!config.apiHost || isTestEnv) {
+      if (isProdEnv) {
+        return {
+          status: SubmissionStatus.JUDGE_ERROR,
+          passedCount: 0,
+          totalCount: params.testCases.length,
+          failedCaseIndex: null,
+          runtimeSec: 0,
+          memoryKb: null,
+          compilerOutput: 'Judge infrastructure unavailable: Local sandbox execution is disabled in production environment.',
+        };
+      }
       return this.sandboxRunner.execute(params);
     }
 
@@ -201,7 +218,20 @@ export class JudgeService implements JudgeExecutionService {
     try {
       return await this.executeJudge0WithRetries(config, params);
     } catch (judge0Err) {
-      // If live Judge0 failed and language is supported locally, fallback to local runner
+      // In production, do NOT fall back to local host child processes!
+      if (isProdEnv) {
+        return {
+          status: SubmissionStatus.JUDGE_ERROR,
+          passedCount: 0,
+          totalCount: params.testCases.length,
+          failedCaseIndex: null,
+          runtimeSec: 0,
+          memoryKb: null,
+          compilerOutput: `Judge infrastructure outage: ${(judge0Err as Error).message}`,
+        };
+      }
+
+      // If live Judge0 failed and language is supported locally, fallback to local runner (non-production only)
       if (
         params.languageId === ALLOWED_LANGUAGES.JAVASCRIPT ||
         params.languageId === ALLOWED_LANGUAGES.PYTHON
@@ -237,6 +267,7 @@ export class JudgeService implements JudgeExecutionService {
       sourceCode: string;
       testCases: TestCasePayload[];
       problemSlug?: string;
+      submissionNonce: string;
     }
   ): Promise<RawJudgeResult> {
     let lastError: Error | null = null;
@@ -247,7 +278,8 @@ export class JudgeService implements JudgeExecutionService {
       params.languageId,
       params.sourceCode,
       params.testCases,
-      params.problemSlug
+      params.problemSlug,
+      params.submissionNonce
     );
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -326,7 +358,7 @@ export class JudgeService implements JudgeExecutionService {
 
         // 4. Parse delimited test result JSON from Judge0's stdout
         if (resultData.stdout) {
-          const parsed = parseJudgeOutput(resultData.stdout);
+          const parsed = parseJudgeOutput(resultData.stdout, params.submissionNonce);
           if (parsed) {
             return {
               ...parsed,
