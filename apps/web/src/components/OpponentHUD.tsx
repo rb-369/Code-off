@@ -10,6 +10,8 @@ import {
   WifiOff,
   Zap,
   Terminal,
+  User,
+  AlertTriangle,
 } from 'lucide-react';
 import { OpponentTelemetry } from '@code-off/shared';
 import { soundManager } from '../lib/soundManager';
@@ -48,8 +50,7 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
   isRanked,
 }) => {
   const [secondsRemaining, setSecondsRemaining] = useState<number>(() => {
-    const rem = Math.max(0, Math.floor((deadlineAt - Date.now()) / 1000));
-    return rem;
+    return Math.max(0, Math.floor((deadlineAt - Date.now()) / 1000));
   });
 
   const lastSecondTickedRef = useRef<number>(-1);
@@ -89,84 +90,93 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
   const getOpponentStatusPill = () => {
     if (!opponentTelemetry.isConnected) {
       return (
-        <span className="brutal-badge brutal-badge-pink flex items-center gap-1 animate-pulse">
-          <WifiOff className="w-3 h-3" />
-          DISCONNECTED [45s RECONNECT]
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#FFB7D5] text-black border-2 border-black animate-pulse">
+          <WifiOff className="w-3.5 h-3.5" />
+          DISCONNECTED (45s GRACE)
         </span>
       );
     }
     if (oppPassed > 0) {
       return (
-        <span className="brutal-badge brutal-badge-green flex items-center gap-1 font-black">
-          ● PASSED {oppPassed}/{oppTotal} TESTS
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#BBF7D0] text-black border-2 border-black">
+          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping" />
+          PASSED {oppPassed}/{oppTotal} TESTS
         </span>
       );
     }
     if (opponentTelemetry.isTyping) {
       return (
-        <span className="brutal-badge brutal-badge-yellow flex items-center gap-1 font-black animate-pulse">
-          <Terminal className="w-3 h-3" />
-          TYPING...
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#DFFF4F] text-black border-2 border-black">
+          <Terminal className="w-3.5 h-3.5 animate-pulse" />
+          TYPING IN EDITOR...
         </span>
       );
     }
     return (
-      <span className="brutal-badge brutal-badge-blue flex items-center gap-1">
-        ● LIVE IN ARENA
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#BAE6FD] text-black border-2 border-black">
+        <span className="w-2 h-2 rounded-full bg-blue-600" />
+        LIVE IN ARENA
       </span>
     );
   };
 
   return (
-    <div className="bg-[#FAF7EE] border-2 border-black brutal-shadow p-3 sm:p-4 select-none">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+    <div className="bg-[#FAF7EE] border-2 border-black brutal-shadow rounded-xl p-3 sm:p-4 select-none">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-center">
         {/* Player 1 Card (You) */}
-        <div className="bg-white border-2 border-black p-2.5 brutal-shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-1.5 border-b border-black/15">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-mono font-black bg-[#DFFF4F] text-black px-1.5 py-0.2 border border-black uppercase">
+        <div className="bg-white border-2 border-black rounded-lg p-3 brutal-shadow-sm flex flex-col justify-between space-y-2.5">
+          <div className="flex items-center justify-between pb-2 border-b-2 border-black/10">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono font-black bg-[#DFFF4F] text-black px-2 py-0.5 rounded border-2 border-black uppercase tracking-wider">
                 YOU
               </span>
-              <span className="font-mono font-black text-xs uppercase truncate max-w-[130px]">
+              <span className="font-bold text-sm text-stone-900 truncate max-w-[130px]">
                 {myUsername}
               </span>
             </div>
-            <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-stone-600">
-              <span>🏆 {myTrophies}</span>
-              <span>· {myMmr} MMR</span>
+            <div className="flex items-center gap-1 text-xs font-bold text-stone-600 font-mono">
+              <span className="text-amber-600">🏆 {myTrophies}</span>
+              <span className="text-stone-400">·</span>
+              <span>{myMmr} MMR</span>
             </div>
           </div>
 
           {/* Stepped Hardware Progress Bar */}
-          <div className="mt-2 space-y-1">
-            <div className="flex justify-between items-center text-[10px] font-mono font-black">
-              <span>TEST SUITE PROGRESS</span>
-              <span className="bg-[#FAF7EE] border border-black px-1">
-                {myPassedCount}/{myTotalCount} ({myPassPct}%)
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-[11px] font-bold text-stone-600 uppercase tracking-tight">
+                Tests Passing
+              </span>
+              <span className="font-mono font-black text-xs bg-[#FAF7EE] border border-black px-1.5 py-0.5 rounded">
+                {myPassedCount} / {myTotalCount} ({myPassPct}%)
               </span>
             </div>
-            <div className="brutal-progress h-2.5">
+            <div className="h-3 w-full bg-stone-100 rounded-full border-2 border-black overflow-hidden p-[1px]">
               <div
-                className="brutal-progress-fill bg-[#DFFF4F]"
+                className="h-full bg-[#DFFF4F] rounded-full transition-all duration-300 border-r border-black"
                 style={{ width: `${myPassPct}%` }}
               />
             </div>
           </div>
 
-          {/* Strike Boxes */}
-          <div className="mt-2 flex items-center justify-between pt-1.5 border-t border-black/15 text-[10px] font-mono">
-            <span className="text-stone-600 font-bold">ANTI-CHEAT STRIKES:</span>
-            <div className="flex items-center gap-1">
+          {/* Strike Indicators */}
+          <div className="flex items-center justify-between pt-1 text-[11px] font-semibold text-stone-600 border-t border-black/10">
+            <span className="flex items-center gap-1">
+              <ShieldAlert className="w-3.5 h-3.5 text-stone-500" />
+              Strikes:
+            </span>
+            <div className="flex items-center gap-1.5">
               {[0, 1, 2].map((idx) => {
                 const hasStrike = myStrikes > idx;
                 return (
                   <div
                     key={idx}
-                    className={`w-4 h-4 border border-black flex items-center justify-center font-black text-[9px] ${
+                    title={hasStrike ? 'Anti-cheat strike incurred (3 strikes = forfeit)' : 'Strike slot clean'}
+                    className={`w-5 h-5 rounded border-2 border-black flex items-center justify-center font-black text-[10px] transition-colors ${
                       hasStrike ? 'bg-[#FFB7D5] text-black' : 'bg-stone-100 text-stone-300'
                     }`}
                   >
-                    {hasStrike ? '✕' : ''}
+                    {hasStrike ? '✕' : '•'}
                   </div>
                 );
               })}
@@ -174,25 +184,27 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
           </div>
         </div>
 
-        {/* Center: Authoritative Clock & Duel Match Meta */}
-        <div className="flex flex-col items-center justify-center text-center space-y-1.5 py-1">
-          <div className="flex items-center gap-1.5 text-xs font-mono font-black uppercase text-stone-700">
-            <Swords className="w-3.5 h-3.5 text-black" />
-            <span>1V1 FIELD ARENA</span>
+        {/* Center: Authoritative Digital Clock & Duel Match Meta */}
+        <div className="flex flex-col items-center justify-center text-center space-y-2 py-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1 text-stone-800">
+              <Swords className="w-3.5 h-3.5 text-black" />
+              1V1 BATTLE
+            </span>
             {isRanked ? (
-              <span className="brutal-badge brutal-badge-yellow !text-[9px] !py-0">
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#DFFF4F] text-black border-2 border-black">
                 RANKED
               </span>
             ) : (
-              <span className="brutal-badge brutal-badge-blue !text-[9px] !py-0">
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#BAE6FD] text-black border-2 border-black">
                 UNRANKED
               </span>
             )}
           </div>
 
-          {/* Countdown Clock Box */}
+          {/* Countdown Clock Display */}
           <div
-            className={`border-2 border-black px-4 py-1.5 brutal-shadow-sm flex items-center gap-2 font-mono font-black transition-colors ${
+            className={`border-3 border-black px-6 py-2 rounded-xl brutal-shadow-sm flex items-center gap-3 transition-all ${
               isTimeExpired
                 ? 'bg-black text-[#FFB7D5]'
                 : isWarningTime
@@ -200,72 +212,76 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
                 : 'bg-white text-black'
             }`}
           >
-            <Clock className={`w-4 h-4 ${isWarningTime ? 'animate-bounce' : ''}`} />
-            <span className="text-lg tracking-wider">
+            <Clock className={`w-5 h-5 ${isWarningTime ? 'animate-bounce text-black' : 'text-stone-700'}`} />
+            <span className="text-2xl sm:text-3xl font-black font-mono tracking-widest">
               {formatTime(secondsRemaining)}
             </span>
             {isWarningTime && (
-              <span className="text-[10px] bg-black text-[#FFB7D5] px-1 py-0.5">
-                ALERT
+              <span className="text-[10px] font-black bg-black text-[#FFB7D5] px-1.5 py-0.5 rounded uppercase">
+                URGENT
               </span>
             )}
           </div>
 
-          <div className="text-[10px] font-mono text-stone-600 font-bold uppercase">
+          <div className="text-[11px] font-bold text-stone-600 uppercase tracking-tight">
             {isTimeExpired
-              ? 'DEADLINE REACHED // RESOLVING'
-              : 'SERVER AUTHORITATIVE COUNTDOWN'}
+              ? 'TIME EXPIRED · RESOLVING OUTCOME'
+              : 'SERVER AUTHORITATIVE CLOCK'}
           </div>
         </div>
 
         {/* Player 2 Card (Opponent Fog-of-War HUD) */}
-        <div className="bg-white border-2 border-black p-2.5 brutal-shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-1.5 border-b border-black/15">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-mono font-black bg-black text-[#DFFF4F] px-1.5 py-0.2 uppercase">
+        <div className="bg-white border-2 border-black rounded-lg p-3 brutal-shadow-sm flex flex-col justify-between space-y-2.5">
+          <div className="flex items-center justify-between pb-2 border-b-2 border-black/10">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono font-black bg-black text-[#BAE6FD] px-2 py-0.5 rounded border-2 border-black uppercase tracking-wider">
                 OPPONENT
               </span>
-              <span className="font-mono font-black text-xs uppercase truncate max-w-[130px]">
+              <span className="font-bold text-sm text-stone-900 truncate max-w-[130px]">
                 {opponentUsername}
               </span>
             </div>
-            <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-stone-600">
-              <span>🏆 {opponentTrophies}</span>
-              <span>· {opponentMmr} MMR</span>
+            <div className="flex items-center gap-1 text-xs font-bold text-stone-600 font-mono">
+              <span className="text-amber-600">🏆 {opponentTrophies}</span>
+              <span className="text-stone-400">·</span>
+              <span>{opponentMmr} MMR</span>
             </div>
           </div>
 
           {/* Stepped Hardware Progress Bar (Opponent) */}
-          <div className="mt-2 space-y-1">
-            <div className="flex justify-between items-center text-[10px] font-mono font-black">
-              <span>TELEMETRY PASS RATE</span>
-              <span className="bg-[#FAF7EE] border border-black px-1">
-                {oppPassed}/{oppTotal} ({oppPassPct}%)
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-[11px] font-bold text-stone-600 uppercase tracking-tight">
+                Opponent Passed
+              </span>
+              <span className="font-mono font-black text-xs bg-[#FAF7EE] border border-black px-1.5 py-0.5 rounded">
+                {oppPassed} / {oppTotal} ({oppPassPct}%)
               </span>
             </div>
-            <div className="brutal-progress h-2.5">
+            <div className="h-3 w-full bg-stone-100 rounded-full border-2 border-black overflow-hidden p-[1px]">
               <div
-                className="brutal-progress-fill bg-[#BAE6FD]"
+                className="h-full bg-[#BAE6FD] rounded-full transition-all duration-300 border-r border-black"
                 style={{ width: `${oppPassPct}%` }}
               />
             </div>
           </div>
 
           {/* Opponent Status Pill & Strikes */}
-          <div className="mt-2 flex items-center justify-between pt-1.5 border-t border-black/15 text-[10px] font-mono">
+          <div className="flex items-center justify-between pt-1 text-[11px] border-t border-black/10">
             {getOpponentStatusPill()}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {[0, 1, 2].map((idx) => {
                 const oppStrikes = opponentTelemetry.strikes || 0;
                 const hasStrike = oppStrikes > idx;
                 return (
                   <div
                     key={idx}
-                    className={`w-4 h-4 border border-black flex items-center justify-center font-black text-[9px] ${
+                    title={hasStrike ? 'Opponent incurred anti-cheat strike' : 'Clean strike slot'}
+                    className={`w-5 h-5 rounded border-2 border-black flex items-center justify-center font-black text-[10px] transition-colors ${
                       hasStrike ? 'bg-[#FFB7D5] text-black' : 'bg-stone-100 text-stone-300'
                     }`}
                   >
-                    {hasStrike ? '✕' : ''}
+                    {hasStrike ? '✕' : '•'}
                   </div>
                 );
               })}

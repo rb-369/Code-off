@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { ProblemData } from '@code-off/shared';
 import {
@@ -10,6 +10,8 @@ import {
   EyeOff,
   Copy,
   Terminal,
+  CheckCircle2,
+  Cpu,
 } from 'lucide-react';
 
 // Dynamically import Monaco Editor to avoid SSR hydration issues
@@ -24,7 +26,7 @@ export interface LanguageOption {
 
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { id: 71, name: 'Python 3', monacoLang: 'python', starterKey: 'starterPython' },
-  { id: 63, name: 'JavaScript (Node)', monacoLang: 'javascript', starterKey: 'starterJs' },
+  { id: 63, name: 'JavaScript', monacoLang: 'javascript', starterKey: 'starterJs' },
   { id: 54, name: 'C++ 17', monacoLang: 'cpp', starterKey: 'starterCpp' },
   { id: 62, name: 'Java 17', monacoLang: 'java', starterKey: 'starterJava' },
 ];
@@ -135,7 +137,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
       // Check against internal buffer
       if (pastedText && pastedText !== internalClipboardRef.current) {
-        setPasteWarning(`External paste of ${pastedText.length} chars intercepted`);
+        setPasteWarning(`External paste of ${pastedText.length} characters detected`);
         setTimeout(() => setPasteWarning(null), 4000);
         onExternalPaste(pastedText);
       }
@@ -160,77 +162,90 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleResetStarter = () => {
-    const starter = (problem as any)[selectedLanguage.starterKey] || '';
-    onChangeCode(starter);
+    if (confirm('Reset your code back to the initial starter template? Current edits will be replaced.')) {
+      const starter = (problem as any)[selectedLanguage.starterKey] || '';
+      onChangeCode(starter);
+    }
   };
 
+  const lineCount = (code || '').split('\n').length;
+
   return (
-    <div className="bg-white border-2 border-black brutal-shadow flex flex-col h-full overflow-hidden">
+    <div className="bg-white border-2 border-black brutal-shadow rounded-xl flex flex-col h-full overflow-hidden">
       {/* Editor Header Bar */}
-      <div className="p-3 border-b-2 border-black bg-[#FAF7EE] flex flex-wrap items-center justify-between gap-2">
+      <div className="p-3 border-b-2 border-black bg-[#FAF7EE] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 bg-black text-[#DFFF4F] flex items-center justify-center font-black text-xs border border-black">
+          <div className="w-6 h-6 bg-black text-[#DFFF4F] rounded flex items-center justify-center font-black text-xs border border-black">
             <Terminal className="w-3.5 h-3.5" />
           </div>
-          <span className="font-mono font-black text-xs uppercase tracking-tight text-black">
-            HARDWARE BUFFER // MONACO
+          <span className="font-bold text-xs uppercase tracking-wider text-black">
+            CODE EDITOR
+          </span>
+          <span className="text-[11px] font-mono font-bold text-stone-500 bg-white border border-black px-1.5 py-0.5 rounded">
+            {lineCount} lines
           </span>
         </div>
 
         {/* Language selector & reset buttons */}
         <div className="flex items-center gap-2">
-          <label className="text-[10px] font-mono font-bold text-stone-600 uppercase hidden sm:inline">
-            SYNTAX:
-          </label>
-          <select
-            value={selectedLanguage.id}
-            onChange={(e) => {
-              const lang = SUPPORTED_LANGUAGES.find((l) => l.id === Number(e.target.value));
-              if (lang) onChangeLanguage(lang);
-            }}
-            className="brutal-input !py-1 !px-2 text-xs font-mono font-black bg-white cursor-pointer"
-          >
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <option key={lang.id} value={lang.id}>
-                {lang.name}
-              </option>
-            ))}
-          </select>
+          {/* Language selector pills */}
+          <div className="inline-flex rounded-md border-2 border-black bg-white p-0.5">
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const isSelected = selectedLanguage.id === lang.id;
+              return (
+                <button
+                  key={lang.id}
+                  onClick={() => onChangeLanguage(lang)}
+                  className={`px-2.5 py-1 text-xs font-bold rounded transition-all ${
+                    isSelected
+                      ? 'bg-[#DFFF4F] text-black font-black'
+                      : 'text-stone-600 hover:text-black hover:bg-stone-100'
+                  }`}
+                >
+                  {lang.name}
+                </button>
+              );
+            })}
+          </div>
 
           <button
             onClick={handleResetStarter}
             title="Reset code to original starter template"
-            className="brutal-btn brutal-btn-white !py-1 !px-2.5 text-xs brutal-shadow-sm"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border-2 border-black bg-white hover:bg-stone-100 font-bold text-xs text-stone-700 transition-colors brutal-shadow-sm"
           >
-            <RotateCcw className="w-3 h-3 mr-1" />
-            <span className="hidden sm:inline">RESET</span>
+            <RotateCcw className="w-3 h-3" />
+            <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
       </div>
 
       {/* Anti-Cheat Alert Banners */}
       {blurWarning && (
-        <div className="bg-[#FFB7D5] border-b-2 border-black px-3 py-1.5 flex items-center justify-between text-xs font-mono font-black animate-pulse">
-          <div className="flex items-center gap-2 text-black">
-            <EyeOff className="w-4 h-4 text-black" />
-            <span>[FOCUS LOST] Return to duel arena window — focus deviation logged.</span>
+        <div className="bg-[#FFB7D5] border-b-2 border-black px-3.5 py-2 flex items-center justify-between text-xs font-bold text-black animate-pulse">
+          <div className="flex items-center gap-2">
+            <EyeOff className="w-4 h-4 text-black shrink-0" />
+            <span>Window focus lost. Return to the duel arena — activity has been logged.</span>
           </div>
-          <span className="brutal-badge brutal-badge-black !text-[9px]">TELEMETRY ACTIVE</span>
+          <span className="text-[10px] font-mono font-black uppercase bg-black text-[#FFB7D5] px-2 py-0.5 rounded">
+            TELEMETRY ACTIVE
+          </span>
         </div>
       )}
 
       {pasteWarning && (
-        <div className="bg-[#FFB7D5] border-b-2 border-black px-3 py-1.5 flex items-center justify-between text-xs font-mono font-black">
-          <div className="flex items-center gap-2 text-black">
-            <AlertTriangle className="w-4 h-4 text-black" />
-            <span>[PASTE FLAG] {pasteWarning}</span>
+        <div className="bg-[#FFB7D5] border-b-2 border-black px-3.5 py-2 flex items-center justify-between text-xs font-bold text-black">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-black shrink-0" />
+            <span>[ANTI-CHEAT] {pasteWarning}</span>
           </div>
-          <span className="brutal-badge bg-black text-[#FFB7D5] !text-[9px]">STRIKE EVAL</span>
+          <span className="text-[10px] font-mono font-black uppercase bg-black text-[#FFB7D5] px-2 py-0.5 rounded">
+            STRIKE EVALUATED
+          </span>
         </div>
       )}
 
       {/* Monaco Container */}
-      <div className="flex-1 min-h-[360px] bg-white relative">
+      <div className="flex-1 min-h-[380px] bg-white relative">
         <Monaco
           height="100%"
           language={selectedLanguage.monacoLang}
@@ -240,8 +255,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           theme="vs-light"
           options={{
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: 13,
-            fontWeight: '600',
+            fontSize: 13.5,
+            fontWeight: '500',
             lineNumbers: 'on',
             lineNumbersMinChars: 3,
             glyphMargin: false,

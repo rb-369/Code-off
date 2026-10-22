@@ -16,12 +16,14 @@
 body {
   background-color: var(--canvas-parchment);
   color: var(--brutal-black);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   margin: 0;
   padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Hard Borders */
+/* Hard Borders with tactile hardware rounding */
 .brutal-border {
   border: 2px solid #000000;
 }
@@ -47,15 +49,14 @@ body {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.625rem 1.25rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
-  font-weight: 900;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.03em;
   border: 2px solid #000000;
-  border-radius: 2px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
   user-select: none;
 }
 
@@ -74,21 +75,37 @@ body {
   color: #000000;
   box-shadow: 3px 3px 0px 0px #000000;
 }
+.brutal-btn-yellow:hover {
+  background-color: #d6fa37;
+}
+
 .brutal-btn-pink {
   background-color: #FFB7D5;
   color: #000000;
   box-shadow: 3px 3px 0px 0px #000000;
 }
+.brutal-btn-pink:hover {
+  background-color: #ffa3c8;
+}
+
 .brutal-btn-blue {
   background-color: #BAE6FD;
   color: #000000;
   box-shadow: 3px 3px 0px 0px #000000;
 }
+.brutal-btn-blue:hover {
+  background-color: #a5ddfd;
+}
+
 .brutal-btn-white {
   background-color: #FFFFFF;
   color: #000000;
   box-shadow: 3px 3px 0px 0px #000000;
 }
+.brutal-btn-white:hover {
+  background-color: #f7f6f0;
+}
+
 .brutal-btn-black {
   background-color: #000000;
   color: #DFFF4F;
@@ -98,6 +115,95 @@ body {
 /* Highlighted Keyword Box (Field Guide Signature) */
 .brutal-highlight {
   display: inline-block;
+  background-color: #DFFF4F;
+  color: #000000;
+  border: 1.5px solid #000000;
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+  font-weight: 800;
+  box-shadow: 1.5px 1.5px 0px 0px #000000;
+}
+.brutal-highlight-pink {
+  background-color: #FFB7D5;
+  box-shadow: 1.5px 1.5px 0px 0px #000000;
+}
+
+/* Status Badges */
+.brutal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border: 1.5px solid #000000;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+.brutal-badge-green {
+  background-color: #BBF7D0;
+  color: #000000;
+}
+.brutal-badge-yellow {
+  background-color: #DFFF4F;
+  color: #000000;
+}
+.brutal-badge-pink {
+  background-color: #FFB7D5;
+  color: #000000;
+}
+.brutal-badge-blue {
+  background-color: #BAE6FD;
+  color: #000000;
+}
+
+/* Tactile Hardware Card Container */
+.brutal-card {
+  background-color: #FFFFFF;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0px 0px #000000;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Input Fields */
+.brutal-input {
+  background-color: #FFFFFF;
+  border: 2px solid #000000;
+  border-radius: 6px;
+  color: #000000;
+  padding: 0.625rem 0.875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  outline: none;
+  transition: all 0.15s ease;
+}
+.brutal-input:focus {
+  background-color: #FFFFFF;
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+/* Stepped Hardware Progress Bar */
+.brutal-progress {
+  width: 100%;
+  height: 0.875rem;
+  background-color: #FAF7EE;
+  border: 2px solid #000000;
+  border-radius: 4px;
+  padding: 2px;
+  overflow: hidden;
+}
+.brutal-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+/* Field Guide Highlight Boxes */
+.brutal-highlight {
   background-color: #DFFF4F;
   color: #000000;
   border: 1.5px solid #000000;

@@ -163,7 +163,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Fallback Warning / Engine Error Banner */}
       {(submissionTimeoutWarning || socketError) && (
-        <div className="bg-[#FFB7D5] border-2 border-black p-3.5 brutal-shadow-sm flex items-center justify-between font-mono text-xs font-bold text-black animate-in fade-in">
+        <div className="bg-[#FFB7D5] border-2 border-black rounded-lg p-3.5 brutal-shadow-sm flex items-center justify-between text-xs font-bold text-black animate-in fade-in">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-black shrink-0" />
             <span>{submissionTimeoutWarning || `[ENGINE ERROR] ${socketError}`}</span>
@@ -173,43 +173,46 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               setSubmissionTimeoutWarning(null);
               onClearSocketError?.();
             }}
-            className="brutal-badge bg-black text-[#FFB7D5] !text-[9px] cursor-pointer hover:bg-stone-800"
+            className="px-2 py-0.5 rounded bg-black text-[#FFB7D5] text-[10px] font-bold uppercase cursor-pointer hover:bg-stone-800 transition-colors"
           >
             DISMISS
           </button>
         </div>
       )}
 
-      {/* 2. Split-Pane Arena (Problem Left vs Code Editor Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-[520px]">
-        {/* Left Pane: Problem Statement */}
-        <div className="h-full">
+      {/* 2. Split-Pane Arena (Problem Left vs Code & Console Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Column: Problem Statement (5/12 cols on desktop) */}
+        <div className="lg:col-span-5 h-[620px] lg:h-[750px]">
           <ProblemPane problem={problem} />
         </div>
 
-        {/* Right Pane: Monaco Editor */}
-        <div className="h-full flex flex-col">
-          <CodeEditor
-            problem={problem}
-            code={code}
-            selectedLanguage={selectedLanguage}
-            onChangeLanguage={setSelectedLanguage}
-            onChangeCode={setCode}
-            onTyping={onTyping}
-            onExternalPaste={onExternalPaste}
-            onWindowBlur={onWindowBlur}
-          />
+        {/* Right Column: Code Editor & Docked Test Console (7/12 cols on desktop) */}
+        <div className="lg:col-span-7 flex flex-col space-y-4">
+          <div className="h-[430px] lg:h-[480px]">
+            <CodeEditor
+              problem={problem}
+              code={code}
+              selectedLanguage={selectedLanguage}
+              onChangeLanguage={setSelectedLanguage}
+              onChangeCode={setCode}
+              onTyping={onTyping}
+              onExternalPaste={onExternalPaste}
+              onWindowBlur={onWindowBlur}
+            />
+          </div>
+
+          <div>
+            <TestConsole
+              onRunSampleTests={handleRunSampleTests}
+              onSubmitSolution={handleSubmit}
+              latestSubmission={latestSubmission}
+              isEvaluating={isEvaluating}
+              cooldownSec={cooldownSec}
+            />
+          </div>
         </div>
       </div>
-
-      {/* 3. Bottom Test Diagnostic Console */}
-      <TestConsole
-        onRunSampleTests={handleRunSampleTests}
-        onSubmitSolution={handleSubmit}
-        latestSubmission={latestSubmission}
-        isEvaluating={isEvaluating}
-        cooldownSec={cooldownSec}
-      />
     </div>
   );
 };

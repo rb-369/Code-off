@@ -14,6 +14,9 @@ import {
   Shield,
   Wifi,
   AlertTriangle,
+  Swords,
+  Gauge,
+  Sparkles,
 } from 'lucide-react';
 import {
   CONFIG_DRAW_WINDOW_MS,
@@ -111,17 +114,17 @@ export default function HomePage() {
       />
 
       {/* Main Content Area */}
-      <main className="pt-20 pb-16 max-w-7xl mx-auto px-4 sm:px-8">
+      <main className="pt-20 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Global Socket Error Banner for Non-Arena Views */}
         {socketError && currentView !== 'ARENA' && (
-          <div className="mb-4 bg-[#FFB7D5] border-2 border-black p-3 brutal-shadow-sm flex items-center justify-between font-mono text-xs font-bold text-black animate-in fade-in">
+          <div className="mb-4 bg-[#FFB7D5] border-2 border-black rounded-lg p-3 brutal-shadow-sm flex items-center justify-between font-mono text-xs font-bold text-black animate-in fade-in">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-black shrink-0" />
               <span>[ENGINE ERROR] {socketError.message}</span>
             </div>
             <button
               onClick={clearSocketError}
-              className="brutal-badge bg-black text-[#FFB7D5] !text-[9px] cursor-pointer hover:bg-stone-800"
+              className="px-2 py-0.5 rounded bg-black text-[#FFB7D5] text-[10px] font-bold uppercase cursor-pointer hover:bg-stone-800"
             >
               DISMISS
             </button>
@@ -173,32 +176,34 @@ export default function HomePage() {
                 onWindowBlur={handleWindowBlur}
               />
             ) : (
-              <div className="bg-white border-2 border-black p-8 brutal-shadow text-center space-y-4 my-8">
-                <div className="w-12 h-12 bg-[#DFFF4F] border-2 border-black mx-auto flex items-center justify-center font-black brutal-shadow-sm">
-                  <Zap className="w-6 h-6 text-black fill-current" />
+              <div className="bg-white border-3 border-black rounded-2xl p-8 sm:p-12 brutal-shadow text-center space-y-5 max-w-2xl mx-auto my-12">
+                <div className="w-16 h-16 bg-[#DFFF4F] border-2 border-black rounded-2xl mx-auto flex items-center justify-center font-black brutal-shadow-sm">
+                  <Swords className="w-8 h-8 text-black" />
                 </div>
-                <h2 className="text-2xl font-black uppercase font-mono tracking-tight text-black">
-                  NO ACTIVE COMBAT SESSION
-                </h2>
-                <p className="font-mono text-xs sm:text-sm text-stone-700 max-w-md mx-auto">
-                  You are not currently in an algorithmic duel. Join the matchmaking queue or enter the
-                  solo sandbox practice rig.
-                </p>
-                <div className="flex justify-center gap-3 pt-2">
+                <div className="space-y-2">
+                  <h2 className="text-2xl sm:text-3xl font-black uppercase font-mono tracking-tight text-black">
+                    NO ACTIVE BATTLE
+                  </h2>
+                  <p className="text-stone-600 text-sm max-w-md mx-auto leading-relaxed">
+                    You are not currently engaged in a duel. Join the real-time matchmaking queue to find an opponent or practice in solo sandbox mode.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-3">
                   <button
                     onClick={() => {
                       setCurrentView('LOBBY');
                       joinQueue(GameMode.CLASSIC_DUEL, true);
                     }}
-                    className="brutal-btn brutal-btn-yellow text-xs"
+                    className="brutal-btn brutal-btn-yellow w-full sm:w-auto text-xs !py-3 !px-6 font-black"
                   >
-                    ENTER MATCHMAKING QUEUE &rarr;
+                    <Zap className="w-4 h-4 mr-1.5" />
+                    FIND MATCH (RANKED) &rarr;
                   </button>
                   <button
                     onClick={() => startPracticeMatch()}
-                    className="brutal-btn brutal-btn-white text-xs"
+                    className="brutal-btn brutal-btn-white w-full sm:w-auto text-xs !py-3 !px-6 font-bold"
                   >
-                    LAUNCH PRACTICE RIG
+                    SOLO PRACTICE RIG
                   </button>
                 </div>
               </div>
@@ -208,117 +213,98 @@ export default function HomePage() {
 
         {/* VIEW C: TELEMETRY & SYSTEM SPECIFICATIONS */}
         {currentView === 'TELEMETRY' && (
-          <div className="space-y-8">
-            <div className="bg-white border-2 border-black p-6 brutal-shadow space-y-2">
-              <div className="flex items-center justify-between pb-3 border-b-2 border-black">
+          <div className="space-y-6 max-w-5xl mx-auto">
+            {/* Header Status Card */}
+            <div className="bg-white border-2 border-black rounded-xl p-5 sm:p-6 brutal-shadow flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Activity className="w-5 h-5 text-black" />
                   <h2 className="text-xl font-black uppercase tracking-tight text-black font-mono">
-                    TELEMETRY & HARDWARE RUNTIME MATRIX
+                    RUNTIME SYSTEM TELEMETRY
                   </h2>
                 </div>
-                <span className="brutal-badge brutal-badge-green">
-                  {connected ? '● LINKED: PORT 4000' : '○ DISCONNECTED (OFFLINE)'}
-                </span>
+                <p className="text-xs text-stone-600 font-medium">
+                  Authoritative runtime engine specifications, anti-cheat limits, and matchmaking guarantees.
+                </p>
               </div>
-              <p className="font-mono text-xs text-stone-700">
-                Authoritative runtime diagnostic bus monitoring active WebSocket connections, anti-cheat deterrents,
-                and Judge0 cluster integrity.
-              </p>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#BBF7D0] text-emerald-950 border-2 border-black">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                {connected ? 'LINKED: PORT 4000' : 'OFFLINE (STANDALONE)'}
+              </span>
             </div>
 
-            {/* Spec Matrix Table */}
-            <div className="bg-[#BAE6FD] border-2 border-black p-6 brutal-shadow space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b-2 border-black">
-                <span className="text-[11px] font-mono font-black uppercase text-stone-800">
-                  SYSTEM OPERATIONAL SPECIFICATIONS
-                </span>
-                <span className="brutal-badge brutal-badge-yellow">VERIFIED</span>
+            {/* Spec Matrix Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">ATOMIC DRAW WINDOW</span>
+                  <span className="px-2 py-0.5 rounded bg-[#DFFF4F] text-black border border-black font-mono">
+                    {CONFIG_DRAW_WINDOW_MS}ms
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  When both combatants solve all test cases within 500ms of each other, the engine awards an authoritative draw.
+                </p>
               </div>
 
-              <div className="bg-white border-2 border-black brutal-shadow-sm overflow-hidden">
-                <table className="w-full text-left border-collapse text-xs font-mono">
-                  <thead>
-                    <tr className="bg-[#DFFF4F] text-black border-b-2 border-black uppercase font-black text-[11px]">
-                      <th className="py-2.5 px-4 border-r-2 border-black">SPECIFICATION</th>
-                      <th className="py-2.5 px-4 border-r-2 border-black">VALUE</th>
-                      <th className="py-2.5 px-4 border-r-2 border-black">ENFORCEMENT</th>
-                      <th className="py-2.5 px-4">VERDICT</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y-2 divide-black">
-                    <tr>
-                      <td className="py-3 px-4 border-r-2 border-black font-black uppercase">
-                        Draw Resolution Window
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black font-bold">
-                        {CONFIG_DRAW_WINDOW_MS} ms
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black text-stone-700">
-                        Atomic Draw Threshold (PRD 5.3)
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="brutal-badge brutal-badge-green">PASS</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-4 border-r-2 border-black font-black uppercase">
-                        Reconnect Grace Period
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black font-bold">
-                        {CONFIG_RECONNECT_GRACE_SEC} sec
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black text-stone-700">
-                        Clock Never Pauses (PRD 5.2)
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="brutal-badge brutal-badge-green">PASS</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-4 border-r-2 border-black font-black uppercase">
-                        Strike Deterrence Limit
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black font-bold">
-                        {CONFIG_MAX_STRIKES} Strikes
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black text-stone-700">
-                        External Paste & Blur Guard (PRD 8)
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="brutal-badge brutal-badge-green">PASS</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-4 border-r-2 border-black font-black uppercase">
-                        Submission Cooldown
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black font-bold">
-                        {CONFIG_SUBMISSION_COOLDOWN_SEC} sec
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black text-stone-700">
-                        Rate Limiter & Judge0 Queue Guard
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="brutal-badge brutal-badge-green">PASS</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-3 px-4 border-r-2 border-black font-black uppercase">
-                        Max Submissions / Match
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black font-bold">
-                        {CONFIG_MAX_SUBMISSIONS_PER_MATCH} Submissions
-                      </td>
-                      <td className="py-3 px-4 border-r-2 border-black text-stone-700">
-                        Anti-Brute-Force Quota
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="brutal-badge brutal-badge-green">PASS</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">RECONNECT GRACE</span>
+                  <span className="px-2 py-0.5 rounded bg-[#BAE6FD] text-black border border-black font-mono">
+                    {CONFIG_RECONNECT_GRACE_SEC}s
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  Clock never pauses. Disconnected combatants are granted 60 seconds to reconnect before an automatic forfeit is triggered.
+                </p>
+              </div>
+
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">ANTI-CHEAT STRIKES</span>
+                  <span className="px-2 py-0.5 rounded bg-[#FFB7D5] text-black border border-black font-mono">
+                    {CONFIG_MAX_STRIKES} Strikes
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  External pastes incur strikes. 3 strikes result in disqualification. Window blur events log non-punitive telemetry.
+                </p>
+              </div>
+
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">SUBMISSION COOLDOWN</span>
+                  <span className="px-2 py-0.5 rounded bg-[#DFFF4F] text-black border border-black font-mono">
+                    {CONFIG_SUBMISSION_COOLDOWN_SEC}s
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  5-second cooldown between submission requests ensures sandbox queue integrity and prevents brute-force spamming.
+                </p>
+              </div>
+
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">MAX SUBMISSIONS</span>
+                  <span className="px-2 py-0.5 rounded bg-[#FAF7EE] text-black border border-black font-mono">
+                    {CONFIG_MAX_SUBMISSIONS_PER_MATCH} Max
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  Each combatant is permitted up to 15 submissions per match to preserve execution cluster resources.
+                </p>
+              </div>
+
+              <div className="bg-white border-2 border-black rounded-xl p-4 brutal-shadow-sm space-y-2">
+                <div className="flex items-center justify-between text-xs font-black">
+                  <span className="text-stone-500 uppercase tracking-wider">RATING MITIGATION</span>
+                  <span className="px-2 py-0.5 rounded bg-[#BBF7D0] text-black border border-black font-mono">
+                    Active
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">
+                  Near-misses (&lt;30s) receive a 60% trophy loss reduction; completing &ge;75% of tests reduces loss by 40%.
+                </p>
               </div>
             </div>
           </div>
