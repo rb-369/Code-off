@@ -64,7 +64,7 @@ export interface Judge0Config {
 
 export function getJudge0Config(): Judge0Config {
   return {
-    apiHost: process.env.JUDGE0_API_HOST,
+    apiHost: process.env.JUDGE0_API_URL || process.env.JUDGE0_API_HOST,
     apiKey: process.env.JUDGE0_API_KEY,
     apiKeyHeader: process.env.JUDGE0_API_KEY_HEADER || 'X-RapidAPI-Key',
     maxRetries: 2,
