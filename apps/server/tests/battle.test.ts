@@ -3,7 +3,7 @@
 // Battle Engine, Matchmaker, Clock & Sockets
 // ==========================================
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import http from 'http';
 import { io as ClientSocket, Socket as ClientSocketType } from 'socket.io-client';
 import {
@@ -38,6 +38,10 @@ describe('Task 4: Real-Time Battle Engine, Matchmaker, and Socket.IO Arena', () 
   const twoSumProblem: ProblemSeedData = SEED_PROBLEMS.find((p) => p.slug === 'two-sum')!;
   const anagramProblem: ProblemSeedData = SEED_PROBLEMS.find((p) => p.slug === 'valid-anagram')!;
 
+  afterAll(() => {
+    battleSockets.cleanup();
+  });
+
   // ==========================================
   // 1. Dynamic Matchmaker Queue & Brackets (PRD 5.2)
   // ==========================================
@@ -71,6 +75,24 @@ describe('Task 4: Real-Time Battle Engine, Matchmaker, and Socket.IO Arena', () 
       expect(matchmaker.dequeue('user-p1')).toBe(true);
       expect(matchmaker.getQueueSize()).toBe(0);
       expect(matchmaker.getQueueStatus('user-p1')).toBeNull();
+    });
+
+    it('dequeues players by socketId via dequeueBySocketId', () => {
+      const p1: QueuePlayer = {
+        userId: 'user-sock-dq',
+        username: 'SockDqPlayer',
+        socketId: 'sock-dq-123',
+        mmr: 1200,
+        trophies: 300,
+        mode: GameMode.CLASSIC_DUEL,
+        isRanked: true,
+        queuedAt: Date.now(),
+      };
+      matchmaker.enqueue(p1);
+      expect(matchmaker.getQueueSize()).toBe(1);
+      expect(matchmaker.dequeueBySocketId('sock-dq-123')).toBe(true);
+      expect(matchmaker.getQueueSize()).toBe(0);
+      expect(matchmaker.dequeueBySocketId('nonexistent')).toBe(false);
     });
 
     it('pairs players within initial bracket at t=0s (MMR ±50, Trophies ±150)', () => {
@@ -1045,6 +1067,355 @@ describe('Task 4: Real-Time Battle Engine, Matchmaker, and Socket.IO Arena', () 
       expect(actionReceived).toBeDefined();
       expect(actionReceived.strikeCount).toBe(1);
       expect(actionReceived.action).toBe('WARNING');
+    });
+  });
+
+  // ==========================================
+  // 9. Review Fixes: Timers, Persistence, Socket Auth, Single match_ended & Rate Limiting
+  // ==========================================
+  describe('9. Review Fixes: Timers, Persistence, Socket Auth, Single match_ended & Rate Limiting', () => {
+    let mockDb: any;
+    let roomManager: BattleRoomManager;
+
+    beforeEach(() => {
+      mockDb = {
+        match: {
+          create: vi.fn().mockResolvedValue({ id: 'mock-match' }),
+          findUnique: vi.fn().mockResolvedValue(null),
+          update: vi.fn().mockResolvedValue({ id: 'mock-match' }),
+        },
+        user: {
+          update: vi.fn().mockResolvedValue({ id: 'mock-user' }),
+        },
+        $transaction: vi.fn().mockImplementation(async (callback: any) => {
+          return callback(mockDb);
+        }),
+      };
+
+      roomManager = new BattleRoomManager({
+        judgingGraceSec: 0.05,
+        dbClient: mockDb,
+      });
+    });
+
+    afterEach(() => {
+      roomManager.clear();
+      battleRoomManager.clear();
+      matchmakerService.clear();
+    });
+
+    it('schedules deadlineTimer on room creation and cleans up on clear()', async () => {
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem, timeLimitSec: 0.1 }
+      );
+
+      expect(room.deadlineTimer).not.toBeNull();
+      roomManager.clear();
+      expect(roomManager.getRoom(room.id)).toBeUndefined();
+    });
+
+    it('triggers handleTimeout automatically when deadlineTimer expires', async () => {
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem, timeLimitSec: 0.1 }
+      );
+
+      room.playerA.passedCount = 5;
+      room.playerB.passedCount = 2;
+
+      // Wait for deadline timer (100ms) + judging grace (50ms) + margin
+      await new Promise((r) => setTimeout(r, 250));
+
+      expect(room.status).toBe(MatchStatus.COMPLETED);
+      expect(room.resolution?.verdict).toBe(ResultVerdict.PLAYER_A_WIN);
+      expect(room.resolution?.winnerId).toBe('alice');
+      expect(room.deadlineTimer).toBeNull();
+    });
+
+    it('rejects submission and triggers handleTimeout when submitted past deadline', async () => {
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem, timeLimitSec: 10 }
+      );
+
+      // Artificially simulate that deadline is in the past
+      room.deadlineAt = Date.now() - 1000;
+
+      await expect(
+        roomManager.submitCode(room.id, 'alice', {
+          languageId: 63,
+          sourceCode: 'console.log("too late")',
+          idempotencyKey: 'late-sub-1',
+        })
+      ).rejects.toThrow('Match deadline has expired');
+
+      expect(room.status).toBe(MatchStatus.JUDGING);
+    });
+
+    it('persists match record to database upon creation', async () => {
+      const room = roomManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      // Allow microtask queue to run persistMatchRecord
+      await new Promise((r) => setTimeout(r, 20));
+
+      expect(mockDb.match.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            id: room.id,
+            playerAId: 'alice',
+            playerBId: 'bob',
+            status: MatchStatus.ACTIVE,
+          }),
+        })
+      );
+    });
+
+    it('ensures match row exists in BattleResolutionService before resolveMatchTransaction', async () => {
+      const resolution = new BattleResolutionService();
+      const p1: PlayerMatchProfile = {
+        userId: 'u1',
+        username: 'User1',
+        trophies: 1000,
+        mmr: 1200,
+        passedCount: 10,
+        totalCount: 10,
+        submissionCount: 1,
+        strikes: 0,
+      };
+      const p2: PlayerMatchProfile = {
+        userId: 'u2',
+        username: 'User2',
+        trophies: 1000,
+        mmr: 1200,
+        passedCount: 5,
+        totalCount: 10,
+        submissionCount: 1,
+        strikes: 0,
+      };
+
+      const summary = await resolution.resolveBattle({
+        matchId: 'match-persist-test',
+        playerA: p1,
+        playerB: p2,
+        problemId: 'two-sum',
+        verdict: ResultVerdict.PLAYER_A_WIN,
+        winnerId: 'u1',
+        isRanked: true,
+        dbClient: mockDb,
+      });
+
+      expect(summary.verdict).toBe(ResultVerdict.PLAYER_A_WIN);
+      expect(mockDb.match.findUnique).toHaveBeenCalled();
+      expect(mockDb.match.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            id: 'match-persist-test',
+            playerAId: 'u1',
+            playerBId: 'u2',
+            problemId: 'two-sum',
+            status: MatchStatus.ACTIVE,
+          }),
+        })
+      );
+    });
+
+    it('prevents concurrent in-flight submissions for the same player', async () => {
+      const slowJudge: any = {
+        evaluateSubmission: vi.fn().mockImplementation(async () => {
+          await new Promise((r) => setTimeout(r, 100));
+          return {
+            id: 'sub-1',
+            status: SubmissionStatus.WRONG_ANSWER,
+            passedCount: 0,
+            totalCount: 10,
+            runtimeMs: 50,
+            memoryKb: 1000,
+            errorMessage: null,
+          };
+        }),
+      };
+
+      const customManager = new BattleRoomManager({
+        judge: slowJudge,
+      });
+
+      const room = customManager.createRoom(
+        { userId: 'alice', username: 'Alice', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'bob', username: 'Bob', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      // Start first submission (in-flight)
+      const sub1 = customManager.submitCode(room.id, 'alice', {
+        languageId: 63,
+        sourceCode: 'console.log(1)',
+        idempotencyKey: 'sub-concurrent-1',
+      });
+
+      // Immediate second submission while sub1 is still in flight
+      await expect(
+        customManager.submitCode(room.id, 'alice', {
+          languageId: 63,
+          sourceCode: 'console.log(2)',
+          idempotencyKey: 'sub-concurrent-2',
+        })
+      ).rejects.toThrow('A submission is already currently in progress');
+
+      await sub1;
+      customManager.clear();
+    });
+
+    it('enforces 5-second cooldown on consecutive submissions', async () => {
+      const mockJudge: any = {
+        evaluateSubmission: vi.fn().mockResolvedValue({
+          id: 'sub-fast-1',
+          status: SubmissionStatus.WRONG_ANSWER,
+          passedCount: 0,
+          totalCount: 10,
+          runtimeMs: 50,
+          memoryKb: 1000,
+          errorMessage: null,
+        }),
+      };
+
+      const customManager = new BattleRoomManager({
+        judge: mockJudge,
+      });
+
+      const room = customManager.createRoom(
+        { userId: 'cooldown-user', username: 'CooldownUser', socketId: 's1', trophies: 500, mmr: 1200 },
+        { userId: 'other-user', username: 'OtherUser', socketId: 's2', trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      // First submission succeeds
+      await customManager.submitCode(room.id, 'cooldown-user', {
+        languageId: 63,
+        sourceCode: 'console.log(1)',
+        idempotencyKey: 'sub-cd-1',
+      });
+
+      // Immediate second submission should be blocked by cooldown
+      await expect(
+        customManager.submitCode(room.id, 'cooldown-user', {
+          languageId: 63,
+          sourceCode: 'console.log(2)',
+          idempotencyKey: 'sub-cd-2',
+        })
+      ).rejects.toThrow(/cooldown/i);
+
+      customManager.clear();
+    });
+
+    it('rejects unauthorized socket and spoofed userId; emits match_ended only once', async () => {
+      const testServer = http.createServer();
+      io.attach(testServer);
+
+      let port: number;
+      await new Promise<void>((resolve) => {
+        testServer.listen(0, () => {
+          port = (testServer.address() as any).port;
+          resolve();
+        });
+      });
+
+      const serverUrl = `http://localhost:${port!}`;
+      const clientA = ClientSocket(serverUrl, { transports: ['websocket'] });
+      const clientB = ClientSocket(serverUrl, { transports: ['websocket'] });
+      const clientUnauthorized = ClientSocket(serverUrl, { transports: ['websocket'] });
+
+      await new Promise<void>((resolve) => {
+        let connected = 0;
+        const check = () => {
+          connected++;
+          if (connected === 3) resolve();
+        };
+        clientA.on('connect', check);
+        clientB.on('connect', check);
+        clientUnauthorized.on('connect', check);
+      });
+
+      const room = battleRoomManager.createRoom(
+        { userId: 'pA', username: 'PlayerA', socketId: clientA.id!, trophies: 500, mmr: 1200 },
+        { userId: 'pB', username: 'PlayerB', socketId: clientB.id!, trophies: 500, mmr: 1200 },
+        { problem: twoSumProblem }
+      );
+
+      // Join socket rooms
+      const sA = io.sockets.sockets.get(clientA.id!);
+      const sB = io.sockets.sockets.get(clientB.id!);
+      if (sA) sA.join(`match:${room.id}`);
+      if (sB) sB.join(`match:${room.id}`);
+
+      // 1. Unauthorized socket attempting submission
+      let unauthSubmitError: any = null;
+      clientUnauthorized.on('error', (err: any) => {
+        unauthSubmitError = err;
+      });
+
+      clientUnauthorized.emit(SOCKET_EVENTS.SUBMIT_CODE, {
+        matchId: room.id,
+        languageId: 63,
+        sourceCode: 'console.log("hacker")',
+        idempotencyKey: 'hack-1',
+      });
+
+      await new Promise((r) => setTimeout(r, 100));
+      expect(unauthSubmitError?.message).toContain('Unauthorized');
+
+      // 2. Unauthorized socket attempting telemetry
+      let unauthTelemetryError: any = null;
+      clientUnauthorized.off('error');
+      clientUnauthorized.on('error', (err: any) => {
+        unauthTelemetryError = err;
+      });
+
+      clientUnauthorized.emit(SOCKET_EVENTS.TELEMETRY_EVENT, {
+        matchId: room.id,
+        eventType: 'EXTERNAL_PASTE_ATTEMPT',
+      });
+
+      await new Promise((r) => setTimeout(r, 100));
+      expect(unauthTelemetryError?.message).toContain('Unauthorized');
+
+      // 3. Unauthorized socket attempting typing indicator
+      let unauthTypingError: any = null;
+      clientUnauthorized.off('error');
+      clientUnauthorized.on('error', (err: any) => {
+        unauthTypingError = err;
+      });
+
+      clientUnauthorized.emit(SOCKET_EVENTS.TYPING_INDICATOR, {
+        matchId: room.id,
+        isTyping: true,
+      });
+
+      await new Promise((r) => setTimeout(r, 100));
+      expect(unauthTypingError?.message).toContain('Unauthorized');
+
+      // 4. Verify match_ended is emitted exactly ONCE upon match completion
+      let matchEndedCount = 0;
+      clientA.on(SOCKET_EVENTS.MATCH_ENDED, () => {
+        matchEndedCount++;
+      });
+
+      await battleRoomManager.resolveForfeit(room, 'pB', 'Player B surrendered');
+      await new Promise((r) => setTimeout(r, 150));
+
+      expect(matchEndedCount).toBe(1);
+
+      clientA.disconnect();
+      clientB.disconnect();
+      clientUnauthorized.disconnect();
+      await new Promise<void>((resolve) => testServer.close(() => resolve()));
     });
   });
 });

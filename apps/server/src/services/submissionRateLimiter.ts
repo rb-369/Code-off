@@ -96,6 +96,42 @@ export class SubmissionRateLimiter {
   }
 
   /**
+   * Validates that a submission is allowed (no active cooldown, quota remaining, not in-flight)
+   * without acquiring the slot or mutating the state.
+   */
+  public checkSubmissionAllowed(userId: string, matchId: string): void {
+    const key = this.getKey(matchId, userId);
+    const now = Date.now();
+    const state = this.matchUserMap.get(key);
+
+    if (state?.inFlight) {
+      throw new RateLimitError(
+        'CONCURRENT_SUBMISSION',
+        'A submission is already currently in progress'
+      );
+    }
+
+    if (state && state.submissionCount >= this.maxSubmissions) {
+      throw new RateLimitError(
+        'MAX_SUBMISSIONS_EXCEEDED',
+        `Maximum submission limit of ${this.maxSubmissions} reached for this match.`
+      );
+    }
+
+    const lastTime = this.userLastSubmitTime.get(userId) || 0;
+    const elapsed = now - lastTime;
+    if (lastTime > 0 && elapsed < this.cooldownMs) {
+      const remainingMs = this.cooldownMs - elapsed;
+      const retryAfterSec = Math.ceil(remainingMs / 1000);
+      throw new RateLimitError(
+        'COOLDOWN_ACTIVE',
+        `Submission cooldown active. Please wait ${retryAfterSec}s before submitting again.`,
+        retryAfterSec
+      );
+    }
+  }
+
+  /**
    * Attempts to acquire an execution slot for the user in the match.
    * Enforces:
    * 1. Max 1 in-flight submission per user per match
@@ -212,3 +248,4 @@ export class SubmissionRateLimiter {
 }
 
 export const rateLimiter = new SubmissionRateLimiter();
+export const submissionRateLimiter = rateLimiter;

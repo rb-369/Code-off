@@ -14,10 +14,11 @@ import {
   CONFIG_DRAW_WINDOW_MS,
   CONFIG_RECONNECT_GRACE_SEC,
 } from '@code-off/shared';
-import { SEED_PROBLEMS, ProblemSeedData } from '@code-off/db';
+import { SEED_PROBLEMS, ProblemSeedData, prisma } from '@code-off/db';
 import { judgeService, JudgeService } from './judgeService';
 import { battleResolutionService, BattleResolutionService } from './battleResolutionService';
 import { antiCheatService, AntiCheatService } from './antiCheatService';
+import { rateLimiter, submissionRateLimiter, SubmissionRateLimiter } from './submissionRateLimiter';
 
 export interface RoomPlayer {
   userId: string;
@@ -32,6 +33,7 @@ export interface RoomPlayer {
   submissionCount: number;
   lastActiveCode: string;
   inFlightSubmission: boolean;
+  lastSubmittedAt?: number;
   forfeited?: boolean;
 }
 
@@ -46,6 +48,7 @@ export interface BattleRoom {
   startedAt: number; // epoch ms
   deadlineAt: number; // epoch ms (authoritative server deadline)
   timeLimitSec: number;
+  deadlineTimer: NodeJS.Timeout | null;
   firstAccepted: { userId: string; timestamp: number; submissionId: string } | null;
   drawTimer: NodeJS.Timeout | null;
   drawResolver: ((val: { matchEnded: boolean; summary?: MatchSummary }) => void) | null;
@@ -59,6 +62,7 @@ export interface BattleRoomManagerOptions {
   judge?: JudgeService;
   resolution?: BattleResolutionService;
   antiCheat?: AntiCheatService;
+  rateLimiter?: SubmissionRateLimiter;
   drawWindowMs?: number;
   reconnectGraceSec?: number;
   judgingGraceSec?: number;
@@ -76,6 +80,7 @@ export class BattleRoomManager {
   private judge: JudgeService;
   private resolution: BattleResolutionService;
   private antiCheat: AntiCheatService;
+  private rateLimiter: SubmissionRateLimiter;
 
   public drawWindowMs: number;
   public reconnectGraceSec: number;
@@ -90,11 +95,12 @@ export class BattleRoomManager {
     this.judge = options.judge || judgeService;
     this.resolution = options.resolution || battleResolutionService;
     this.antiCheat = options.antiCheat || antiCheatService;
+    this.rateLimiter = options.rateLimiter || submissionRateLimiter;
     this.drawWindowMs = options.drawWindowMs ?? CONFIG_DRAW_WINDOW_MS;
     this.reconnectGraceSec = options.reconnectGraceSec ?? CONFIG_RECONNECT_GRACE_SEC;
     this.judgingGraceSec = options.judgingGraceSec ?? 10;
     this.defaultMatchDurationSec = options.defaultMatchDurationSec ?? 900; // 15 minutes default
-    this.dbClient = options.dbClient;
+    this.dbClient = options.dbClient !== undefined ? options.dbClient : prisma;
   }
 
   /**
@@ -182,6 +188,7 @@ export class BattleRoomManager {
       startedAt: now,
       deadlineAt,
       timeLimitSec,
+      deadlineTimer: null,
       firstAccepted: null,
       drawTimer: null,
       drawResolver: null,
@@ -191,13 +198,51 @@ export class BattleRoomManager {
       isResolving: false,
     };
 
+    // Schedule authoritative deadline timer
+    room.deadlineTimer = setTimeout(() => {
+      this.handleTimeout(room).catch((err) => {
+        console.error(`[BattleRoomManager] Error handling deadline timeout for match ${room.id}:`, err);
+      });
+    }, timeLimitSec * 1000);
+
     this.rooms.set(matchId, room);
     this.socketToRoom.set(playerA.socketId, matchId);
     this.socketToRoom.set(playerB.socketId, matchId);
     this.userToRoom.set(playerA.userId, matchId);
     this.userToRoom.set(playerB.userId, matchId);
 
+    // Persist match record asynchronously to database if client is available
+    this.persistMatchRecord(room).catch(() => {});
+
     return room;
+  }
+
+  /**
+   * Persists the Match record to the database if a dbClient or prisma is available.
+   */
+  public async persistMatchRecord(room: BattleRoom): Promise<void> {
+    const client = this.dbClient || prisma;
+    if (!client || !client.match || !client.match.create) return;
+    if (!process.env.DATABASE_URL && client === prisma) return;
+
+    try {
+      await client.match.create({
+        data: {
+          id: room.id,
+          playerAId: room.playerA.userId,
+          playerBId: room.playerB.userId,
+          problemId: (room.problem as any).id || room.problem.slug,
+          mode: room.mode,
+          isRanked: room.isRanked,
+          status: MatchStatus.ACTIVE,
+          startedAt: new Date(room.startedAt),
+          deadlineAt: new Date(room.deadlineAt),
+          idempotencyKey: room.id,
+        },
+      });
+    } catch (err) {
+      console.warn(`[BattleRoomManager] Failed to persist match ${room.id} to DB:`, err);
+    }
   }
 
   public getRoom(matchId: string): BattleRoom | undefined {
@@ -432,6 +477,30 @@ export class BattleRoomManager {
     if (!player || !opponent) {
       throw new Error(`User ${userId} not part of match ${matchId}`);
     }
+
+    // Check match deadline: reject and trigger timeout if past deadline
+    if (Date.now() > room.deadlineAt) {
+      this.handleTimeout(room).catch((err) => {
+        console.error(`[BattleRoomManager] Error handling timeout in submitCode:`, err);
+      });
+      throw new Error('Match deadline has expired');
+    }
+
+    // Guard against concurrent in-flight submissions
+    if (player.inFlightSubmission) {
+      throw new Error('A submission is already currently in progress');
+    }
+
+    // Rate limiter cooldown check (5s cooldown)
+    const now = Date.now();
+    if (player.lastSubmittedAt && now - player.lastSubmittedAt < 5000) {
+      const remainingSec = Math.ceil((5000 - (now - player.lastSubmittedAt)) / 1000);
+      throw new Error(`Submission cooldown active. Please wait ${remainingSec}s before submitting again.`);
+    }
+
+    // Rate limiter cooldown and quota check
+    this.rateLimiter.checkSubmissionAllowed(userId, matchId);
+    player.lastSubmittedAt = now;
 
     // Save active code buffer for reconnect recovery
     player.lastActiveCode = payload.sourceCode;
@@ -684,6 +753,10 @@ export class BattleRoomManager {
     room.status = status;
 
     // Clear active timers
+    if (room.deadlineTimer) {
+      clearTimeout(room.deadlineTimer);
+      room.deadlineTimer = null;
+    }
     if (room.drawTimer) {
       clearTimeout(room.drawTimer);
       room.drawTimer = null;
@@ -723,6 +796,7 @@ export class BattleRoomManager {
         strikes: this.antiCheat.getStrikes(room.id, room.playerB.userId),
         forfeited: room.playerB.forfeited,
       },
+      problemId: (room.problem as any).id || room.problem.slug,
       verdict,
       winnerId,
       isRanked: room.isRanked,
@@ -753,6 +827,7 @@ export class BattleRoomManager {
    */
   public clear(): void {
     for (const room of this.rooms.values()) {
+      if (room.deadlineTimer) clearTimeout(room.deadlineTimer);
       if (room.drawTimer) clearTimeout(room.drawTimer);
       if (room.judgingTimer) clearTimeout(room.judgingTimer);
       for (const t of room.reconnectTimers.values()) clearTimeout(t);
@@ -760,6 +835,7 @@ export class BattleRoomManager {
     this.rooms.clear();
     this.socketToRoom.clear();
     this.userToRoom.clear();
+    this.rateLimiter.reset();
   }
 }
 

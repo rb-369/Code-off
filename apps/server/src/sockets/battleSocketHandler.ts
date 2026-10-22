@@ -9,7 +9,7 @@ import {
   SubmissionPayload,
 } from '@code-off/shared';
 import { matchmakerService, QueuePlayer } from '../services/matchmakerService';
-import { battleRoomManager, BattleRoom } from '../services/battleRoomManager';
+import { battleRoomManager, BattleRoom, RoomPlayer } from '../services/battleRoomManager';
 import { antiCheatService } from '../services/antiCheatService';
 
 export function setupBattleSockets(io: SocketIOServer): {
@@ -257,16 +257,27 @@ export function setupBattleSockets(io: SocketIOServer): {
 
     socket.on(SOCKET_EVENTS.SUBMIT_CODE, async (payload: SubmissionPayload & { userId?: string }) => {
       try {
-        const matchId = payload.matchId;
+        const matchId = payload?.matchId;
         const room = battleRoomManager.getRoom(matchId);
         if (!room) {
           socket.emit('error', { message: `Match ${matchId} not found` });
           return;
         }
 
-        const userId =
-          payload.userId ||
-          (room.playerA.socketId === socket.id ? room.playerA.userId : room.playerB.userId);
+        // Determine player strictly by socket.id (disallow spoofing payload.userId)
+        let player: RoomPlayer | null = null;
+        if (socket.id === room.playerA.socketId) {
+          player = room.playerA;
+        } else if (socket.id === room.playerB.socketId) {
+          player = room.playerB;
+        }
+
+        if (!player) {
+          socket.emit('error', { message: 'Unauthorized: socket is not a participant in this match' });
+          return;
+        }
+
+        const userId = player.userId;
 
         const response = await battleRoomManager.submitCode(matchId, userId, {
           languageId: payload.languageId,
@@ -277,10 +288,7 @@ export function setupBattleSockets(io: SocketIOServer): {
         // Send submission update to submitter
         socket.emit(SOCKET_EVENTS.SUBMISSION_UPDATE, response.result);
 
-        // If match concluded via 100% win or draw, match_ended is emitted
-        if (response.matchEnded && response.summary) {
-          io.to(`match:${room.id}`).emit(SOCKET_EVENTS.MATCH_ENDED, response.summary);
-        }
+        // Note: match_ended is broadcast automatically by battleRoomManager.finalizeMatch via onBroadcast
       } catch (err: any) {
         socket.emit('error', { message: err?.message || 'Submission evaluation failed' });
       }
@@ -291,11 +299,16 @@ export function setupBattleSockets(io: SocketIOServer): {
     // ------------------------------------------
 
     socket.on(SOCKET_EVENTS.TYPING_INDICATOR, (payload: { matchId: string; isTyping: boolean }) => {
-      const room = battleRoomManager.getRoom(payload.matchId);
+      const room = battleRoomManager.getRoom(payload?.matchId);
       if (!room) return;
 
-      const player = room.playerA.socketId === socket.id ? room.playerA : room.playerB;
-      const opponent = room.playerA.socketId === socket.id ? room.playerB : room.playerA;
+      if (socket.id !== room.playerA.socketId && socket.id !== room.playerB.socketId) {
+        socket.emit('error', { message: 'Unauthorized: socket is not a participant in this match' });
+        return;
+      }
+
+      const player = socket.id === room.playerA.socketId ? room.playerA : room.playerB;
+      const opponent = socket.id === room.playerA.socketId ? room.playerB : room.playerA;
 
       if (opponent.isConnected) {
         io.to(opponent.socketId).emit(SOCKET_EVENTS.OPPONENT_STATUS, {
@@ -317,10 +330,15 @@ export function setupBattleSockets(io: SocketIOServer): {
       SOCKET_EVENTS.TELEMETRY_EVENT,
       async (payload: { matchId: string; eventType: string; details?: any }) => {
         try {
-          const room = battleRoomManager.getRoom(payload.matchId);
+          const room = battleRoomManager.getRoom(payload?.matchId);
           if (!room) return;
 
-          const player = room.playerA.socketId === socket.id ? room.playerA : room.playerB;
+          if (socket.id !== room.playerA.socketId && socket.id !== room.playerB.socketId) {
+            socket.emit('error', { message: 'Unauthorized: socket is not a participant in this match' });
+            return;
+          }
+
+          const player = socket.id === room.playerA.socketId ? room.playerA : room.playerB;
 
           const actionResult = antiCheatService.recordTelemetry(
             payload.matchId,
@@ -334,14 +352,13 @@ export function setupBattleSockets(io: SocketIOServer): {
             socket.emit(SOCKET_EVENTS.ANTI_CHEAT_ACTION, actionResult);
           }
 
-          // If action triggers forfeit, end match immediately
+          // If action triggers forfeit, end match immediately (finalizeMatch broadcasts match_ended via onBroadcast)
           if (actionResult.isForfeit) {
-            const summary = await battleRoomManager.resolveForfeit(
+            await battleRoomManager.resolveForfeit(
               room,
               player.userId,
               `3 strikes anti-cheat violation: ${actionResult.message}`
             );
-            io.to(`match:${room.id}`).emit(SOCKET_EVENTS.MATCH_ENDED, summary);
           }
         } catch (err: any) {
           console.error('[Socket.IO] Anti-cheat telemetry handling error:', err);
@@ -376,12 +393,7 @@ export function setupBattleSockets(io: SocketIOServer): {
 
     socket.on('disconnect', () => {
       // Clean up from matchmaking queue if present
-      for (const [userId, entry] of (matchmakerService as any).queue.entries()) {
-        if (entry.socketId === socket.id) {
-          matchmakerService.dequeue(userId);
-          break;
-        }
-      }
+      matchmakerService.dequeueBySocketId(socket.id);
 
       // Handle in-game disconnect grace period
       battleRoomManager.handleDisconnect(socket.id);

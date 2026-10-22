@@ -71,6 +71,18 @@ export class MatchmakerService {
   }
 
   /**
+   * Removes a player from the matchmaking queue by their socket ID.
+   */
+  public dequeueBySocketId(socketId: string): boolean {
+    for (const [userId, entry] of this.queue.entries()) {
+      if (entry.socketId === socketId) {
+        return this.queue.delete(userId);
+      }
+    }
+    return false;
+  }
+
+  /**
    * Retrieves a player's entry from the queue.
    */
   public getQueueEntry(userId: string): QueuePlayer | undefined {

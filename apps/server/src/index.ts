@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import { SOCKET_EVENTS } from '@code-off/shared';
 import { submissionRouter } from './routes/submissionRoutes';
 import { judgeService } from './services/judgeService';
-import { rateLimiter } from './services/submissionRateLimiter';
+import { rateLimiter, submissionRateLimiter } from './services/submissionRateLimiter';
 import { ALLOWED_LANGUAGES, JUDGE_LIMITS } from './config/judgeConfig';
 import { setupBattleSockets } from './sockets/battleSocketHandler';
 import { matchmakerService } from './services/matchmakerService';
@@ -67,6 +67,7 @@ export {
   submissionRouter,
   judgeService,
   rateLimiter,
+  submissionRateLimiter,
   ALLOWED_LANGUAGES,
   JUDGE_LIMITS,
   setupBattleSockets,

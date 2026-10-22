@@ -45,6 +45,7 @@ export interface ResolveBattleInput {
   matchId: string;
   playerA: PlayerMatchProfile;
   playerB: PlayerMatchProfile;
+  problemId?: string;
   verdict: ResultVerdict;
   winnerId?: string | null;
   isRanked: boolean;
@@ -241,7 +242,34 @@ export class BattleResolutionService {
 
     // Execute atomic DB transaction if DATABASE_URL or custom/mock client is provided
     try {
-      if (process.env.DATABASE_URL || (dbClient && dbClient !== prisma)) {
+      const activeClient = dbClient || prisma;
+      if (activeClient && activeClient.match && (process.env.DATABASE_URL || activeClient !== prisma)) {
+        // Ensure match record exists in DB prior to executing atomic resolution
+        try {
+          if (activeClient.match.findUnique) {
+            const existing = await activeClient.match.findUnique({
+              where: { id: matchId },
+            });
+            if (!existing && activeClient.match.create) {
+              await activeClient.match.create({
+                data: {
+                  id: matchId,
+                  playerAId: playerA.userId,
+                  playerBId: playerB.userId,
+                  problemId: input.problemId || 'two-sum',
+                  status: MatchStatus.ACTIVE,
+                  isRanked,
+                  startedAt: new Date(),
+                  deadlineAt: new Date(Date.now() + 900000),
+                  idempotencyKey: matchId,
+                },
+              });
+            }
+          }
+        } catch (ensureErr) {
+          // Handled if match already exists or mock doesn't need creation
+        }
+
         await resolveMatchTransaction(
           {
             matchId,
@@ -255,7 +283,7 @@ export class BattleResolutionService {
             p2NewMmr: deltas.p2NewMmr,
             status,
           },
-          dbClient
+          activeClient
         );
       }
     } catch (err) {
