@@ -231,17 +231,17 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <span className="text-xs font-medium text-slate-400">
                 Player Profile
               </span>
-              <span className="text-xs font-mono font-bold text-sky-400">
+              <span className="text-xs font-mono font-bold text-sky-400" suppressHydrationWarning>
                 {mmr} Elo Rating
               </span>
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-bold text-xl text-white">
+              <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-bold text-xl text-white" suppressHydrationWarning>
                 {username.substring(0, 2).toUpperCase()}
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white tracking-tight">
+                <h3 className="text-lg font-bold text-white tracking-tight" suppressHydrationWarning>
                   {username}
                 </h3>
                 <div className="flex items-center gap-2 mt-0.5">
@@ -249,7 +249,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     {currentLeague.name} League
                   </span>
                   <span className="text-slate-600">·</span>
-                  <span className="text-xs text-amber-400 flex items-center gap-1 font-semibold">
+                  <span className="text-xs text-amber-400 flex items-center gap-1 font-semibold" suppressHydrationWarning>
                     <Trophy className="w-3 h-3" />
                     {trophies} 🏆
                   </span>
@@ -264,7 +264,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <span className="text-slate-400 font-medium">
                 Road to next league
               </span>
-              <span className="text-slate-300 font-mono font-semibold">
+              <span className="text-slate-300 font-mono font-semibold" suppressHydrationWarning>
                 {trophies} / {currentLeague.next} 🏆
               </span>
             </div>

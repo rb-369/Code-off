@@ -17,6 +17,7 @@ import { antiCheatService } from './services/antiCheatService';
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 
 const rawClientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
@@ -33,9 +34,10 @@ export const isOriginAllowed = (
   const cleanOrigin = origin.replace(/\/$/, '');
   const isExplicitlyAllowed = configuredOrigins.includes(cleanOrigin) || configuredOrigins.includes('*');
   const isVercelDeploy = cleanOrigin.endsWith('.vercel.app');
+  const isRenderDeploy = cleanOrigin.endsWith('.onrender.com');
   const isLocalhost = cleanOrigin.startsWith('http://localhost:') || cleanOrigin.startsWith('http://127.0.0.1:');
 
-  if (isExplicitlyAllowed || isVercelDeploy || isLocalhost) {
+  if (isExplicitlyAllowed || isVercelDeploy || isRenderDeploy || isLocalhost) {
     return callback(null, true);
   }
   return callback(null, false);
@@ -69,6 +71,8 @@ const io = new SocketIOServer(server, {
     methods: ['GET', 'POST'],
     credentials: true,
   },
+  transports: ['polling', 'websocket'],
+  allowEIO3: true,
 });
 
 // Wire up real-time battle arena sockets

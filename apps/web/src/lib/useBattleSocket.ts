@@ -137,38 +137,21 @@ class Solution {
   totalHiddenCases: 9,
 };
 
+const DEFAULT_USER: UserSession = {
+  id: 'usr_guest',
+  username: 'Operator#0001',
+  accountType: AccountType.GUEST,
+  trophies: 1240,
+  mmr: 1200,
+};
+
 export function useBattleSocket() {
   const [socket, setSocket] = useState<ClientSocket | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
 
-  // User state
-  const [user, setUser] = useState<UserSession>(() => {
-    if (typeof window !== 'undefined') {
-      const savedUser = localStorage.getItem('code_off_user');
-      if (savedUser) {
-        try {
-          return JSON.parse(savedUser);
-        } catch {}
-      }
-      const randomId = 'usr_' + Math.random().toString(36).substring(2, 9);
-      const initial: UserSession = {
-        id: randomId,
-        username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
-        accountType: AccountType.GUEST,
-        trophies: 1240,
-        mmr: 1200,
-      };
-      localStorage.setItem('code_off_user', JSON.stringify(initial));
-      return initial;
-    }
-    return {
-      id: 'usr_guest',
-      username: 'Operator#0001',
-      accountType: AccountType.GUEST,
-      trophies: 1240,
-      mmr: 1200,
-    };
-  });
+  // User state - starts with deterministic DEFAULT_USER to guarantee SSR/client hydration match
+  const [user, setUser] = useState<UserSession>(DEFAULT_USER);
+  const [isMounted, setIsMounted] = useState<boolean>(false);
 
   // Matchmaking queue state
   const [queueStatus, setQueueStatus] = useState<QueueStatusState>({
@@ -207,17 +190,47 @@ export function useBattleSocket() {
     activeMatchRef.current = activeMatch;
   }, [activeMatch]);
 
+  // Hydrate user from localStorage once mounted on client
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const savedUser = localStorage.getItem('code_off_user');
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser);
+        if (parsed && parsed.id && parsed.username) {
+          setUser(parsed);
+          return;
+        }
+      }
+    } catch {}
+
+    const randomId = 'usr_' + Math.random().toString(36).substring(2, 9);
+    const initial: UserSession = {
+      id: randomId,
+      username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
+      accountType: AccountType.GUEST,
+      trophies: 1240,
+      mmr: 1200,
+    };
+    try {
+      localStorage.setItem('code_off_user', JSON.stringify(initial));
+    } catch {}
+    setUser(initial);
+  }, []);
+
   // Keep user in localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('code_off_user', JSON.stringify(user));
+    if (isMounted) {
+      try {
+        localStorage.setItem('code_off_user', JSON.stringify(user));
+      } catch {}
     }
-  }, [user]);
+  }, [user, isMounted]);
 
   // Connect socket on mount
   useEffect(() => {
     const s = io(SOCKET_URL, {
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       autoConnect: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 1000,
@@ -639,6 +652,7 @@ export function useBattleSocket() {
   return {
     socket,
     connected,
+    isMounted,
     user,
     updateUsername,
     queueStatus,

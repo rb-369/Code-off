@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-[#07090E] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white ambient-glow">
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-[#07090E] text-slate-100 min-h-screen font-sans antialiased selection:bg-sky-500 selection:text-white ambient-glow" suppressHydrationWarning>
         {children}
       </body>
     </html>

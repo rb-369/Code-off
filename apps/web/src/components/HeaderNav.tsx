@@ -37,7 +37,15 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 }) => {
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [nameInput, setNameInput] = useState<string>(username);
-  const [isMuted, setIsMuted] = useState<boolean>(soundManager.isMuted());
+  const [isMuted, setIsMuted] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    setIsMuted(soundManager.isMuted());
+  }, []);
+
+  React.useEffect(() => {
+    setNameInput(username);
+  }, [username]);
 
   const handleToggleSound = () => {
     const muted = soundManager.toggleMuted();
@@ -131,6 +139,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] rounded-full py-1 px-3">
             {/* Rank Tier Badge */}
             <span
+              suppressHydrationWarning
               className={`px-2 py-0.2 rounded-full text-[10px] font-semibold border ${tier.color}`}
             >
               {tier.name}
@@ -164,7 +173,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 className="flex items-center gap-1 text-xs font-medium text-slate-200 cursor-pointer hover:text-sky-400 transition-colors"
                 title="Click to change handle"
               >
-                <span className="truncate max-w-[100px]">{username}</span>
+                <span className="truncate max-w-[100px]" suppressHydrationWarning>{username}</span>
                 <Edit2 className="w-3 h-3 text-slate-500" />
               </div>
             )}
@@ -172,7 +181,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             {/* Trophy Count */}
             <div className="flex items-center gap-1 pl-2 border-l border-white/[0.08] text-xs font-semibold text-amber-400">
               <Trophy className="w-3 h-3" />
-              <span>{trophies}</span>
+              <span suppressHydrationWarning>{trophies}</span>
             </div>
           </div>
 
