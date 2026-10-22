@@ -246,7 +246,7 @@ export class BattleResolutionService {
     // Execute atomic DB transaction if DATABASE_URL or custom/mock client is provided
     try {
       const activeClient = dbClient || prisma;
-      if (activeClient && activeClient.match && (process.env.DATABASE_URL || activeClient !== prisma)) {
+      if (activeClient && activeClient.match && ((process.env.DATABASE_URL && process.env.NODE_ENV !== 'test') || activeClient !== prisma)) {
         // Ensure match record exists in DB prior to executing atomic resolution
         try {
           if (activeClient.match.findUnique) {

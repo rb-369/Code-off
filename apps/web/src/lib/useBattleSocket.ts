@@ -21,7 +21,8 @@ import {
 } from '@code-off/shared';
 import { soundManager } from './soundManager';
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+const rawSocketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+const SOCKET_URL = rawSocketUrl.replace(/\/$/, '');
 
 export interface ActiveMatchState {
   matchId: string;

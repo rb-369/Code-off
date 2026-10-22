@@ -19,11 +19,31 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+const rawClientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
+const configuredOrigins = rawClientOrigin
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+export const isOriginAllowed = (
+  origin: string | undefined,
+  callback: (err: Error | null, allow?: boolean) => void
+) => {
+  if (!origin) return callback(null, true);
+  const cleanOrigin = origin.replace(/\/$/, '');
+  const isExplicitlyAllowed = configuredOrigins.includes(cleanOrigin) || configuredOrigins.includes('*');
+  const isVercelDeploy = cleanOrigin.endsWith('.vercel.app');
+  const isLocalhost = cleanOrigin.startsWith('http://localhost:') || cleanOrigin.startsWith('http://127.0.0.1:');
+
+  if (isExplicitlyAllowed || isVercelDeploy || isLocalhost) {
+    return callback(null, true);
+  }
+  return callback(null, false);
+};
 
 app.use(
   cors({
-    origin: CLIENT_ORIGIN,
+    origin: isOriginAllowed,
     methods: ['GET', 'POST'],
     credentials: true,
   })
@@ -45,7 +65,7 @@ const server = http.createServer(app);
 
 const io = new SocketIOServer(server, {
   cors: {
-    origin: CLIENT_ORIGIN,
+    origin: isOriginAllowed,
     methods: ['GET', 'POST'],
     credentials: true,
   },

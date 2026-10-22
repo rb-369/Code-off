@@ -230,7 +230,7 @@ export class BattleRoomManager {
   public async persistMatchRecord(room: BattleRoom): Promise<void> {
     const client = this.dbClient || prisma;
     if (!client || !client.match || !client.match.create) return;
-    if (!process.env.DATABASE_URL && client === prisma) return;
+    if ((!process.env.DATABASE_URL || process.env.NODE_ENV === 'test') && client === prisma) return;
 
     try {
       await client.match.create({
