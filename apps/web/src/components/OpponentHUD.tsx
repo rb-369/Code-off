@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { OpponentTelemetry } from '@code-off/shared';
 import { soundManager } from '../lib/soundManager';
+import { CodeOffLogo } from './CodeOffLogo';
 
 interface OpponentHUDProps {
   myUsername: string;
@@ -186,8 +187,8 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
         {/* Center: Authoritative Digital Clock */}
         <div className="flex flex-col items-center justify-center text-center space-y-1.5 py-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1">
-              <Swords className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <CodeOffLogo size={14} withPlate={false} />
               1v1 Duel
             </span>
             <span className="text-[10px] text-slate-500">

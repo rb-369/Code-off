@@ -14,6 +14,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { soundManager } from '../lib/soundManager';
+import { CodeOffLogo } from './CodeOffLogo';
 
 interface HeaderNavProps {
   currentView: 'LOBBY' | 'ARENA' | 'TELEMETRY';
@@ -69,14 +70,9 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         <div className="flex items-center gap-6">
           <div
             onClick={() => onViewChange('LOBBY')}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            className="flex items-center cursor-pointer group"
           >
-            <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 transition-colors group-hover:border-sky-400">
-              <Swords className="w-4 h-4" />
-            </div>
-            <span className="font-semibold text-sm tracking-tight text-white flex items-center gap-1">
-              CodeOff
-            </span>
+            <CodeOffLogo size="sm" showWordmark />
           </div>
 
           {/* Navigation Tabs */}

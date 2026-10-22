@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { GameMode } from '@code-off/shared';
 import { QueueStatusState } from '../lib/useBattleSocket';
+import { CodeOffLogo } from './CodeOffLogo';
 
 interface LobbyViewProps {
   queueStatus: QueueStatusState;
@@ -77,11 +78,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         {/* Left: Primary Duel Dispatcher (7 cols) */}
         <div className="lg:col-span-7 premium-card p-6 sm:p-8 flex flex-col justify-between space-y-6">
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
+              <CodeOffLogo size="xs" />
               <span className="pill-badge pill-cyan">
                 1v1 Competitive Arena
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-500 hidden sm:inline">
                 Authoritative 500ms Draw Window
               </span>
             </div>
@@ -218,7 +220,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
 
         {/* Right: Player Dossier & League Standing (5 cols) */}
-        <div className="lg:col-span-5 premium-card p-6 sm:p-8 flex flex-col justify-between space-y-6">
+        <div className="lg:col-span-5 premium-card p-6 sm:p-8 flex flex-col justify-between space-y-6 relative overflow-hidden">
+          <CodeOffLogo
+            size={130}
+            withPlate={false}
+            className="absolute -right-6 -bottom-6 opacity-[0.04] pointer-events-none"
+          />
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
               <span className="text-xs font-medium text-slate-400">

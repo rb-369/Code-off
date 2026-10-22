@@ -30,6 +30,7 @@ import { HeaderNav } from '../components/HeaderNav';
 import { LobbyView } from '../components/LobbyView';
 import { BattleArena } from '../components/BattleArena';
 import { MatchEndModal } from '../components/MatchEndModal';
+import { CodeOffLogo } from '../components/CodeOffLogo';
 import { useBattleSocket } from '../lib/useBattleSocket';
 
 export default function HomePage() {
@@ -177,8 +178,8 @@ export default function HomePage() {
               />
             ) : (
               <div className="premium-card p-8 sm:p-12 text-center space-y-6 max-w-lg mx-auto my-12">
-                <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] mx-auto flex items-center justify-center text-slate-300">
-                  <Swords className="w-6 h-6" />
+                <div className="flex justify-center">
+                  <CodeOffLogo size="lg" />
                 </div>
 
                 <div className="space-y-1.5">
@@ -310,6 +311,16 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      {/* Brand Footer */}
+      {currentView !== 'ARENA' && (
+        <footer className="mt-16 py-8 border-t border-white/[0.06] text-center flex flex-col items-center justify-center gap-2 select-none">
+          <CodeOffLogo size="xs" showWordmark />
+          <p className="text-[11px] text-slate-500 font-mono">
+            High-Stakes 1v1 Real-Time Competitive Coding Arena
+          </p>
+        </footer>
+      )}
 
       {/* 4. Match Resolution Modal */}
       {matchSummary && activeMatch && (

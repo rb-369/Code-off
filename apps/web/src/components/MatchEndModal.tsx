@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { MatchSummary, ResultVerdict } from '@code-off/shared';
+import { CodeOffLogo } from './CodeOffLogo';
 
 interface MatchEndModalProps {
   summary: MatchSummary;
@@ -74,6 +75,7 @@ export const MatchEndModal: React.FC<MatchEndModalProps> = ({
         {/* Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] text-xs">
           <div className="flex items-center gap-2">
+            <CodeOffLogo size="xs" />
             <span className="pill-badge pill-cyan">
               Match Completed
             </span>
