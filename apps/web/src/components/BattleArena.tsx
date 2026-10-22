@@ -163,9 +163,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
       {/* Fallback Warning / Engine Error Banner */}
       {(submissionTimeoutWarning || socketError) && (
-        <div className="bg-[#FFB7D5] border-2 border-black rounded-lg p-3.5 brutal-shadow-sm flex items-center justify-between text-xs font-bold text-black animate-in fade-in">
+        <div className="bg-rose-950/40 border border-rose-500/40 rounded-xl p-3.5 flex items-center justify-between text-xs font-mono font-bold text-rose-300 animate-in fade-in">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-black shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{submissionTimeoutWarning || `[ENGINE ERROR] ${socketError}`}</span>
           </div>
           <button
@@ -173,7 +173,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               setSubmissionTimeoutWarning(null);
               onClearSocketError?.();
             }}
-            className="px-2 py-0.5 rounded bg-black text-[#FFB7D5] text-[10px] font-bold uppercase cursor-pointer hover:bg-stone-800 transition-colors"
+            className="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] uppercase cursor-pointer hover:bg-rose-500/30 transition-colors"
           >
             DISMISS
           </button>

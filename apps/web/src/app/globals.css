@@ -3,277 +3,189 @@
 @tailwind utilities;
 
 :root {
-  --canvas-parchment: #FAF7EE;
-  --canvas-powder: #BAE6FD;
-  --brutal-black: #000000;
-  --brutal-lime: #DFFF4F;
-  --brutal-pink: #FFB7D5;
-  --brutal-mint: #BBF7D0;
-  --brutal-blue: #BAE6FD;
-  --brutal-white: #FFFFFF;
+  --bg-canvas: #080a0f;
+  --bg-surface: #0f141f;
+  --bg-elevated: #161c2a;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(0, 242, 254, 0.3);
+  --accent-cyan: #00f2fe;
+  --accent-cyan-glow: rgba(0, 242, 254, 0.25);
+  --accent-gold: #fbbf24;
+  --accent-gold-glow: rgba(251, 191, 36, 0.25);
+  --accent-emerald: #10b981;
+  --accent-crimson: #ff2a5f;
+  --accent-purple: #818cf8;
 }
 
 body {
-  background-color: var(--canvas-parchment);
-  color: var(--brutal-black);
+  background-color: var(--bg-canvas);
+  color: #f1f5f9;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Hard Borders with tactile hardware rounding */
-.brutal-border {
-  border: 2px solid #000000;
+/* Custom Cyber Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-.brutal-border-thick {
-  border: 3px solid #000000;
+::-webkit-scrollbar-track {
+  background: #080a0f;
 }
-
-/* Zero-Blur Hard Geometric Shadows */
-.brutal-shadow {
-  box-shadow: 4px 4px 0px 0px #000000;
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
 }
-.brutal-shadow-sm {
-  box-shadow: 2px 2px 0px 0px #000000;
-}
-.brutal-shadow-lg {
-  box-shadow: 6px 6px 0px 0px #000000;
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
 }
 
-/* Tactile Click Depression Physics */
-.brutal-btn {
+/* Cyber Surface Cards */
+.cyber-card {
+  background-color: #0f141f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cyber-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.cyber-card-glow {
+  background-color: #0f141f;
+  border: 1px solid rgba(0, 242, 254, 0.25);
+  box-shadow: 0 0 25px -5px rgba(0, 242, 254, 0.15), 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  border-radius: 0.75rem;
+}
+
+/* Cyber Tactile Buttons */
+.cyber-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  border: 2px solid #000000;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
 }
-
-.brutal-btn:hover {
-  transform: translate(-1px, -1px);
+.cyber-btn:active {
+  transform: scale(0.97);
 }
 
-.brutal-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px 0px #000000 !important;
+.cyber-btn-cyan {
+  background: linear-gradient(135deg, #00f2fe 0%, #0099ff 100%);
+  color: #040812;
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.cyber-btn-cyan:hover {
+  box-shadow: 0 0 25px rgba(0, 242, 254, 0.55);
+  filter: brightness(1.08);
 }
 
-/* Button Variants */
-.brutal-btn-yellow {
-  background-color: #DFFF4F;
-  color: #000000;
-  box-shadow: 3px 3px 0px 0px #000000;
+.cyber-btn-gold {
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  color: #040812;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
-.brutal-btn-yellow:hover {
-  background-color: #d6fa37;
-}
-
-.brutal-btn-pink {
-  background-color: #FFB7D5;
-  color: #000000;
-  box-shadow: 3px 3px 0px 0px #000000;
-}
-.brutal-btn-pink:hover {
-  background-color: #ffa3c8;
+.cyber-btn-gold:hover {
+  box-shadow: 0 0 25px rgba(251, 191, 36, 0.55);
+  filter: brightness(1.08);
 }
 
-.brutal-btn-blue {
-  background-color: #BAE6FD;
-  color: #000000;
-  box-shadow: 3px 3px 0px 0px #000000;
+.cyber-btn-glass {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
 }
-.brutal-btn-blue:hover {
-  background-color: #a5ddfd;
-}
-
-.brutal-btn-white {
-  background-color: #FFFFFF;
-  color: #000000;
-  box-shadow: 3px 3px 0px 0px #000000;
-}
-.brutal-btn-white:hover {
-  background-color: #f7f6f0;
+.cyber-btn-glass:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.brutal-btn-black {
-  background-color: #000000;
-  color: #DFFF4F;
-  box-shadow: 3px 3px 0px 0px #DFFF4F;
+.cyber-btn-crimson {
+  background: linear-gradient(135deg, #ff2a5f 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 42, 95, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.cyber-btn-crimson:hover {
+  box-shadow: 0 0 25px rgba(255, 42, 95, 0.55);
+  filter: brightness(1.08);
 }
 
-/* Highlighted Keyword Box (Field Guide Signature) */
-.brutal-highlight {
-  display: inline-block;
-  background-color: #DFFF4F;
-  color: #000000;
-  border: 1.5px solid #000000;
-  border-radius: 4px;
-  padding: 0.1rem 0.4rem;
-  font-weight: 800;
-  box-shadow: 1.5px 1.5px 0px 0px #000000;
-}
-.brutal-highlight-pink {
-  background-color: #FFB7D5;
-  box-shadow: 1.5px 1.5px 0px 0px #000000;
-}
-
-/* Status Badges */
-.brutal-badge {
+/* Cyber Badges & Pills */
+.cyber-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.55rem;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.6875rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  border: 1.5px solid #000000;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-}
-.brutal-badge-green {
-  background-color: #BBF7D0;
-  color: #000000;
-}
-.brutal-badge-yellow {
-  background-color: #DFFF4F;
-  color: #000000;
-}
-.brutal-badge-pink {
-  background-color: #FFB7D5;
-  color: #000000;
-}
-.brutal-badge-blue {
-  background-color: #BAE6FD;
-  color: #000000;
-}
-
-/* Tactile Hardware Card Container */
-.brutal-card {
-  background-color: #FFFFFF;
-  border: 2px solid #000000;
-  border-radius: 8px;
-  box-shadow: 4px 4px 0px 0px #000000;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-/* Input Fields */
-.brutal-input {
-  background-color: #FFFFFF;
-  border: 2px solid #000000;
-  border-radius: 6px;
-  color: #000000;
-  padding: 0.625rem 0.875rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.8125rem;
   font-weight: 700;
-  outline: none;
-  transition: all 0.15s ease;
-}
-.brutal-input:focus {
-  background-color: #FFFFFF;
-  box-shadow: 2px 2px 0px 0px #000000;
-}
-
-/* Stepped Hardware Progress Bar */
-.brutal-progress {
-  width: 100%;
-  height: 0.875rem;
-  background-color: #FAF7EE;
-  border: 2px solid #000000;
-  border-radius: 4px;
-  padding: 2px;
-  overflow: hidden;
-}
-.brutal-progress-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-/* Field Guide Highlight Boxes */
-.brutal-highlight {
-  background-color: #DFFF4F;
-  color: #000000;
-  border: 1.5px solid #000000;
-  padding: 0.05rem 0.35rem;
-  font-weight: 900;
-  box-shadow: 1.5px 1.5px 0px 0px #000000;
-}
-.brutal-highlight-pink {
-  background-color: #FFB7D5;
-  box-shadow: 1.5px 1.5px 0px 0px #000000;
-}
-
-/* Status Badges */
-.brutal-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0.5rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.6875rem;
-  font-weight: 900;
   text-transform: uppercase;
-  border: 1.5px solid #000000;
-}
-.brutal-badge-green {
-  background-color: #BBF7D0;
-  color: #000000;
-}
-.brutal-badge-yellow {
-  background-color: #DFFF4F;
-  color: #000000;
-}
-.brutal-badge-pink {
-  background-color: #FFB7D5;
-  color: #000000;
-}
-.brutal-badge-blue {
-  background-color: #BAE6FD;
-  color: #000000;
+  border-radius: 9999px;
+  letter-spacing: 0.05em;
 }
 
-/* Input Fields */
-.brutal-input {
-  background-color: #FAF7EE;
-  border: 2px solid #000000;
-  border-radius: 2px;
-  color: #000000;
-  padding: 0.625rem 0.875rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  outline: none;
-  transition: all 0.15s ease;
-}
-.brutal-input:focus {
-  background-color: #FFFFFF;
-  box-shadow: 2px 2px 0px 0px #000000;
+.cyber-badge-cyan {
+  background-color: rgba(0, 242, 254, 0.12);
+  color: #00f2fe;
+  border: 1px solid rgba(0, 242, 254, 0.3);
 }
 
-/* Stepped Hardware Progress Bar */
-.brutal-progress {
-  width: 100%;
-  height: 1rem;
-  background-color: #FAF7EE;
-  border: 2px solid #000000;
-  padding: 2px;
+.cyber-badge-emerald {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
 }
-.brutal-progress-fill {
-  height: 100%;
-  background-color: #DFFF4F;
-  border-right: 2px solid #000000;
-  transition: width 0.3s ease;
+
+.cyber-badge-gold {
+  background-color: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.cyber-badge-crimson {
+  background-color: rgba(255, 42, 95, 0.12);
+  color: #ff2a5f;
+  border: 1px solid rgba(255, 42, 95, 0.3);
+}
+
+.cyber-badge-purple {
+  background-color: rgba(129, 140, 248, 0.12);
+  color: #818cf8;
+  border: 1px solid rgba(129, 140, 248, 0.3);
+}
+
+/* Glowing Neon Rings and Radar Animations */
+@keyframes cyber-radar-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.animate-radar-ring {
+  animation: cyber-radar-pulse 2.2s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+}
+
+/* Subtle Glowing Borders */
+.glow-cyan {
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.25);
+}
+.glow-gold {
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
+}
+.glow-crimson {
+  box-shadow: 0 0 15px rgba(255, 42, 95, 0.25);
+}
+.glow-emerald {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
 }

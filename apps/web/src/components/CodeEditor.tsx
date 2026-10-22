@@ -70,7 +70,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => {
     const triggerBlurEvent = () => {
       const now = Date.now();
-      // 1000ms cooldown coalesces simultaneous window.onblur and document.visibilitychange
       if (now - lastBlurTimeRef.current > 1000) {
         lastBlurTimeRef.current = now;
         setBlurWarning(true);
@@ -83,7 +82,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     };
 
     const handleFocus = () => {
-      // Clear warning after 3 seconds back in window
       if (focusClearTimerRef.current) clearTimeout(focusClearTimerRef.current);
       focusClearTimerRef.current = setTimeout(() => setBlurWarning(false), 3000);
     };
@@ -135,7 +133,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
       const pastedText = model.getValueInRange(pastedRange);
 
-      // Check against internal buffer
       if (pastedText && pastedText !== internalClipboardRef.current) {
         setPasteWarning(`External paste of ${pastedText.length} characters detected`);
         setTimeout(() => setPasteWarning(null), 4000);
@@ -148,7 +145,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     const nextCode = value || '';
     onChangeCode(nextCode);
 
-    // Leading-edge typing indicator guard: only emit onTyping(true) when starting a typing burst
+    // Leading-edge typing indicator guard
     if (!isTypingActiveRef.current) {
       isTypingActiveRef.current = true;
       onTyping(true);
@@ -171,17 +168,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const lineCount = (code || '').split('\n').length;
 
   return (
-    <div className="bg-white border-2 border-black brutal-shadow rounded-xl flex flex-col h-full overflow-hidden">
+    <div className="cyber-card flex flex-col h-full overflow-hidden bg-[#0F141F]">
       {/* Editor Header Bar */}
-      <div className="p-3 border-b-2 border-black bg-[#FAF7EE] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-black text-[#DFFF4F] rounded flex items-center justify-center font-black text-xs border border-black">
+      <div className="p-3 border-b border-white/10 bg-[#0B0F19] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 font-mono">
+          <div className="w-6 h-6 bg-cyan-500/10 text-cyan-400 rounded flex items-center justify-center font-bold text-xs border border-cyan-500/30">
             <Terminal className="w-3.5 h-3.5" />
           </div>
-          <span className="font-bold text-xs uppercase tracking-wider text-black">
-            CODE EDITOR
+          <span className="font-bold text-xs uppercase tracking-wider text-white">
+            HARDWARE EDITOR
           </span>
-          <span className="text-[11px] font-mono font-bold text-stone-500 bg-white border border-black px-1.5 py-0.5 rounded">
+          <span className="text-[11px] text-slate-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded">
             {lineCount} lines
           </span>
         </div>
@@ -189,17 +186,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         {/* Language selector & reset buttons */}
         <div className="flex items-center gap-2">
           {/* Language selector pills */}
-          <div className="inline-flex rounded-md border-2 border-black bg-white p-0.5">
+          <div className="inline-flex rounded-lg border border-white/10 bg-[#080A0F] p-0.5">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const isSelected = selectedLanguage.id === lang.id;
               return (
                 <button
                   key={lang.id}
                   onClick={() => onChangeLanguage(lang)}
-                  className={`px-2.5 py-1 text-xs font-bold rounded transition-all ${
+                  className={`px-2.5 py-1 text-xs font-mono font-bold rounded transition-all ${
                     isSelected
-                      ? 'bg-[#DFFF4F] text-black font-black'
-                      : 'text-stone-600 hover:text-black hover:bg-stone-100'
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_8px_rgba(0,242,254,0.2)]'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
                   {lang.name}
@@ -211,9 +208,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             onClick={handleResetStarter}
             title="Reset code to original starter template"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border-2 border-black bg-white hover:bg-stone-100 font-bold text-xs text-stone-700 transition-colors brutal-shadow-sm"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/10 bg-[#161C2A] hover:bg-[#1E2536] font-mono font-bold text-xs text-slate-300 transition-colors"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3 h-3 text-cyan-400" />
             <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
@@ -221,38 +218,34 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
       {/* Anti-Cheat Alert Banners */}
       {blurWarning && (
-        <div className="bg-[#FFB7D5] border-b-2 border-black px-3.5 py-2 flex items-center justify-between text-xs font-bold text-black animate-pulse">
+        <div className="bg-amber-950/40 border-b border-amber-500/30 px-3.5 py-2 flex items-center justify-between text-xs font-mono text-amber-300 animate-pulse">
           <div className="flex items-center gap-2">
-            <EyeOff className="w-4 h-4 text-black shrink-0" />
+            <EyeOff className="w-4 h-4 text-amber-400 shrink-0" />
             <span>Window focus lost. Return to the duel arena — activity has been logged.</span>
           </div>
-          <span className="text-[10px] font-mono font-black uppercase bg-black text-[#FFB7D5] px-2 py-0.5 rounded">
-            TELEMETRY ACTIVE
-          </span>
+          <span className="cyber-badge cyber-badge-gold !text-[9px]">TELEMETRY ACTIVE</span>
         </div>
       )}
 
       {pasteWarning && (
-        <div className="bg-[#FFB7D5] border-b-2 border-black px-3.5 py-2 flex items-center justify-between text-xs font-bold text-black">
+        <div className="bg-rose-950/40 border-b border-rose-500/30 px-3.5 py-2 flex items-center justify-between text-xs font-mono text-rose-300">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-black shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>[ANTI-CHEAT] {pasteWarning}</span>
           </div>
-          <span className="text-[10px] font-mono font-black uppercase bg-black text-[#FFB7D5] px-2 py-0.5 rounded">
-            STRIKE EVALUATED
-          </span>
+          <span className="cyber-badge cyber-badge-crimson !text-[9px]">STRIKE EVALUATED</span>
         </div>
       )}
 
-      {/* Monaco Container */}
-      <div className="flex-1 min-h-[380px] bg-white relative">
+      {/* Monaco Container with Dark Theme */}
+      <div className="flex-1 min-h-[380px] bg-[#1E1E1E] relative">
         <Monaco
           height="100%"
           language={selectedLanguage.monacoLang}
           value={code}
           onChange={handleEditorChange}
           onMount={handleEditorDidMount}
-          theme="vs-light"
+          theme="vs-dark"
           options={{
             fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
             fontSize: 13.5,

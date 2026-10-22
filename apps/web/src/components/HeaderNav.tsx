@@ -2,16 +2,16 @@
 
 import React, { useState } from 'react';
 import {
-  Zap,
+  Swords,
   Volume2,
   VolumeX,
-  Trophy,
   User,
   Check,
   Edit2,
-  Swords,
-  Layers,
-  Award,
+  Radio,
+  Trophy,
+  Shield,
+  Zap,
 } from 'lucide-react';
 import { soundManager } from '../lib/soundManager';
 
@@ -22,16 +22,7 @@ interface HeaderNavProps {
   username: string;
   trophies: number;
   mmr: number;
-  onUpdateUsername: (newUsername: string) => void;
-}
-
-export function getRankTier(trophies: number) {
-  if (trophies >= 2500) return { name: 'LEGEND', color: 'bg-[#DFFF4F] text-black border-black', next: null, target: 2500 };
-  if (trophies >= 2000) return { name: 'MASTER', color: 'bg-[#FFB7D5] text-black border-black', next: 'LEGEND', target: 2500 };
-  if (trophies >= 1500) return { name: 'DIAMOND', color: 'bg-[#BAE6FD] text-black border-black', next: 'MASTER', target: 2000 };
-  if (trophies >= 1000) return { name: 'GOLD', color: 'bg-amber-300 text-black border-black', next: 'DIAMOND', target: 1500 };
-  if (trophies >= 500) return { name: 'SILVER', color: 'bg-stone-200 text-black border-black', next: 'GOLD', target: 1000 };
-  return { name: 'BRONZE', color: 'bg-amber-100 text-amber-900 border-black', next: 'SILVER', target: 500 };
+  onUpdateUsername: (name: string) => void;
 }
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
@@ -43,176 +34,178 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   mmr,
   onUpdateUsername,
 }) => {
-  const [muted, setMuted] = useState<boolean>(() => soundManager.isMuted());
-  const [isEditingUser, setIsEditingUser] = useState<boolean>(false);
-  const [tempUsername, setTempUsername] = useState<string>(username);
+  const [isEditingName, setIsEditingName] = useState<boolean>(false);
+  const [nameInput, setNameInput] = useState<string>(username);
+  const [isMuted, setIsMuted] = useState<boolean>(soundManager.isMuted());
 
-  const toggleSound = () => {
-    const isNowMuted = soundManager.toggleMuted();
-    setMuted(isNowMuted);
+  const handleToggleSound = () => {
+    const muted = soundManager.toggleMuted();
+    setIsMuted(muted);
   };
 
-  const handleSaveUsername = () => {
-    if (tempUsername.trim()) {
-      onUpdateUsername(tempUsername.trim());
+  const handleSaveName = () => {
+    if (nameInput.trim()) {
+      onUpdateUsername(nameInput.trim());
+      setIsEditingName(false);
     }
-    setIsEditingUser(false);
   };
 
-  const rank = getRankTier(trophies);
+  // Determine League Tier
+  const getTier = (t: number) => {
+    if (t < 500) return { name: 'BRONZE', color: 'text-amber-600 bg-amber-500/10 border-amber-500/30' };
+    if (t < 1000) return { name: 'SILVER', color: 'text-slate-300 bg-slate-400/10 border-slate-400/30' };
+    if (t < 1500) return { name: 'GOLD', color: 'text-amber-400 bg-amber-400/10 border-amber-400/30' };
+    if (t < 2000) return { name: 'DIAMOND', color: 'text-cyan-400 bg-cyan-400/10 border-cyan-400/30' };
+    if (t < 2500) return { name: 'MASTER', color: 'text-purple-400 bg-purple-400/10 border-purple-400/30' };
+    return { name: 'LEGEND', color: 'text-rose-400 bg-rose-400/10 border-rose-400/30 glow-crimson' };
+  };
+
+  const tier = getTier(trophies);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-[#FAF7EE] border-b-2 border-black px-3 sm:px-6 py-2.5">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        {/* Left: Black-box Monogram & Brand Title */}
-        <div
-          className="flex items-center gap-2.5 cursor-pointer select-none group"
-          onClick={() => onViewChange('LOBBY')}
-        >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 bg-black text-[#DFFF4F] border-2 border-black rounded-lg flex items-center justify-center font-black text-sm brutal-shadow-sm group-hover:translate-x-[-1px] group-hover:translate-y-[-1px] transition-transform">
-            <Zap className="w-4 h-4 fill-current" />
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-black text-base sm:text-lg tracking-tight text-black leading-none uppercase">
-                CODE OFF
+    <header className="fixed top-0 left-0 right-0 z-40 bg-[#080A0F]/90 backdrop-blur-md border-b border-white/10 select-none">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Brand / Logo */}
+        <div className="flex items-center gap-6">
+          <div
+            onClick={() => onViewChange('LOBBY')}
+            className="flex items-center gap-2.5 cursor-pointer group"
+          >
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 p-[1px] shadow-[0_0_15px_rgba(0,242,254,0.35)] transition-transform group-hover:scale-105">
+              <div className="w-full h-full bg-[#0B0F19] rounded-lg flex items-center justify-center">
+                <Swords className="w-5 h-5 text-cyan-400" />
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-mono font-black text-lg tracking-wider text-white flex items-center gap-1.5 leading-none">
+                CODE<span className="text-cyan-400">OFF</span>
               </span>
-              <span className="brutal-badge brutal-badge-yellow !text-[8.5px] !py-0 !px-1">
-                1V1 ARENA
+              <span className="text-[10px] text-slate-400 font-mono tracking-widest uppercase mt-0.5">
+                ESPORTS ARENA
               </span>
             </div>
-            <span className="text-[10px] font-mono text-stone-600 uppercase tracking-widest font-bold">
-              COMPETITIVE ARENA OS
-            </span>
           </div>
+
+          {/* Navigation Tabs */}
+          <nav className="hidden md:flex items-center gap-1 bg-white/[0.03] p-1 rounded-lg border border-white/5">
+            <button
+              onClick={() => onViewChange('LOBBY')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                currentView === 'LOBBY'
+                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(0,242,254,0.15)]'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              LOBBY
+            </button>
+            <button
+              onClick={() => onViewChange('ARENA')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                currentView === 'ARENA'
+                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(0,242,254,0.15)]'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              ARENA
+            </button>
+            <button
+              onClick={() => onViewChange('TELEMETRY')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all ${
+                currentView === 'TELEMETRY'
+                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_12px_rgba(0,242,254,0.15)]'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              SYSTEM
+            </button>
+          </nav>
         </div>
 
-        {/* Center: Segmented Navigation Tabs */}
-        <div className="hidden md:flex items-center border-2 border-black p-1 bg-white rounded-lg brutal-shadow-sm gap-1">
-          <button
-            onClick={() => onViewChange('LOBBY')}
-            className={`px-3 py-1 font-bold text-xs uppercase rounded transition-all flex items-center gap-1.5 ${
-              currentView === 'LOBBY'
-                ? 'bg-[#DFFF4F] text-black border border-black shadow-[1px_1px_0px_#000]'
-                : 'text-stone-700 hover:bg-stone-100 border border-transparent'
+        {/* User Card & Controls */}
+        <div className="flex items-center gap-3">
+          {/* Connection Status Pill */}
+          <div
+            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold border transition-colors ${
+              connected
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
             }`}
           >
-            <Swords className="w-3.5 h-3.5" />
-            <span>BATTLE LOBBY</span>
-          </button>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                connected ? 'bg-emerald-400 shadow-[0_0_8px_#10B981]' : 'bg-rose-400 animate-ping'
+              }`}
+            />
+            <span>{connected ? 'ONLINE' : 'RECONNECTING'}</span>
+          </div>
 
-          <button
-            onClick={() => onViewChange('ARENA')}
-            className={`px-3 py-1 font-bold text-xs uppercase rounded transition-all flex items-center gap-1.5 ${
-              currentView === 'ARENA'
-                ? 'bg-[#DFFF4F] text-black border border-black shadow-[1px_1px_0px_#000]'
-                : 'text-stone-700 hover:bg-stone-100 border border-transparent'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>DUEL ARENA</span>
-          </button>
+          {/* Player Stats & Handle */}
+          <div className="flex items-center gap-2 bg-[#0F141F] border border-white/10 rounded-lg p-1.5 pr-3 shadow-inner">
+            {/* Rank Tier Badge */}
+            <div
+              className={`px-2 py-0.5 rounded text-[10px] font-mono font-black border uppercase tracking-wider ${tier.color}`}
+            >
+              {tier.name}
+            </div>
 
-          <button
-            onClick={() => onViewChange('TELEMETRY')}
-            className={`px-3 py-1 font-bold text-xs uppercase rounded transition-all flex items-center gap-1.5 ${
-              currentView === 'TELEMETRY'
-                ? 'bg-[#DFFF4F] text-black border border-black shadow-[1px_1px_0px_#000]'
-                : 'text-stone-700 hover:bg-stone-100 border border-transparent'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>TROPHY ROAD & SPECS</span>
-          </button>
-        </div>
-
-        {/* Right: User Profile Card & Controls */}
-        <div className="flex items-center gap-2">
-          {/* Audio Synthesizer Toggle */}
-          <button
-            onClick={toggleSound}
-            title={muted ? 'Unmute Web Audio SFX' : 'Mute Web Audio SFX'}
-            className={`brutal-btn !py-1 !px-2 brutal-shadow-sm text-xs rounded-md ${
-              muted ? 'bg-[#FFB7D5]' : 'bg-[#BBF7D0]'
-            }`}
-          >
-            {muted ? (
-              <VolumeX className="w-3.5 h-3.5" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5" />
-            )}
-            <span className="hidden xl:inline text-[10px] font-mono">
-              {muted ? 'MUTED' : 'AUDIO ON'}
-            </span>
-          </button>
-
-          {/* User Profile Pill with Rank Tier */}
-          <div className="flex items-center border-2 border-black bg-white px-2.5 py-1 rounded-lg brutal-shadow-sm gap-2">
-            {isEditingUser ? (
+            {/* Editable Handle */}
+            {isEditingName ? (
               <div className="flex items-center gap-1">
                 <input
                   type="text"
-                  value={tempUsername}
-                  onChange={(e) => setTempUsername(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSaveUsername()}
-                  className="w-24 text-[11px] font-mono font-bold bg-[#FAF7EE] border border-black rounded px-1 outline-none"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
+                  className="bg-[#161C2A] text-white text-xs px-2 py-0.5 rounded border border-cyan-500/50 outline-none w-28 font-mono"
                   autoFocus
                 />
                 <button
-                  onClick={handleSaveUsername}
-                  className="p-1 bg-[#BBF7D0] border border-black rounded hover:bg-green-300"
+                  onClick={handleSaveName}
+                  className="p-1 text-cyan-400 hover:text-white"
+                  title="Save handle"
                 >
-                  <Check className="w-3 h-3" />
+                  <Check className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <button
+              <div
                 onClick={() => {
-                  setTempUsername(username);
-                  setIsEditingUser(true);
+                  setNameInput(username);
+                  setIsEditingName(true);
                 }}
-                className="flex items-center gap-1.5 text-xs font-bold hover:text-stone-600 transition-colors"
-                title="Click to change your battle handle"
+                className="flex items-center gap-1 text-xs font-bold text-slate-200 cursor-pointer hover:text-cyan-400 transition-colors"
+                title="Click to change handle"
               >
-                <div className="w-5 h-5 rounded-full bg-black text-[#DFFF4F] flex items-center justify-center text-[10px] font-black">
-                  {username.charAt(0).toUpperCase()}
-                </div>
-                <span className="truncate max-w-[85px] sm:max-w-[120px] font-mono font-black">
-                  {username}
-                </span>
-                <Edit2 className="w-2.5 h-2.5 opacity-50" />
-              </button>
+                <span className="truncate max-w-[110px] font-mono">{username}</span>
+                <Edit2 className="w-3 h-3 text-slate-500" />
+              </div>
             )}
 
-            <div className="h-3.5 w-[1.5px] bg-black/20" />
-
-            {/* Trophy Count & Rank */}
-            <div className="flex items-center gap-1.5">
-              <span className={`text-[9px] font-mono font-black px-1.5 py-0.5 border rounded uppercase ${rank.color}`}>
-                {rank.name}
+            {/* Trophy & MMR Count */}
+            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-white/10 text-xs font-mono">
+              <span className="flex items-center gap-1 text-amber-400 font-bold">
+                <Trophy className="w-3.5 h-3.5" />
+                {trophies}
               </span>
-              <div className="flex items-center gap-1 font-mono text-xs font-black text-black">
-                <Trophy className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                <span>{trophies.toLocaleString()}</span>
-              </div>
+              <span className="text-slate-500">|</span>
+              <span className="text-slate-400">{mmr} MMR</span>
             </div>
           </div>
 
-          {/* Connection Status Indicator */}
-          <div className="hidden sm:flex items-center">
-            {connected ? (
-              <span className="brutal-badge brutal-badge-green brutal-shadow-sm text-[10px] !py-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-600 animate-pulse inline-block" />
-                ONLINE
-              </span>
-            ) : (
-              <span className="brutal-badge brutal-badge-pink brutal-shadow-sm text-[10px] !py-1">
-                OFFLINE
-              </span>
-            )}
-          </div>
+          {/* Sound FX Toggle */}
+          <button
+            onClick={handleToggleSound}
+            title={isMuted ? 'Unmute Sound FX' : 'Mute Sound FX'}
+            className={`p-2 rounded-lg border transition-all ${
+              isMuted
+                ? 'bg-white/5 border-white/10 text-slate-500 hover:text-slate-300'
+                : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 shadow-[0_0_10px_rgba(0,242,254,0.2)]'
+            }`}
+          >
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
         </div>
       </div>
-    </nav>
+    </header>
   );
 };
