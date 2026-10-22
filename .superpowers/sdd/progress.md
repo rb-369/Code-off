@@ -5,7 +5,7 @@ Plan file: `docs/plans/milestone-1-plan.md`
 Base commit: `8b0e6a9`
 
 ### Status Ledger
-- [ ] Task 1: Workspace & Monorepo Scaffolding
+- [x] Task 1: complete (commits 8b0e6a9..35d4009, review approved)
 - [ ] Task 2: Database & Prisma Setup
 - [ ] Task 3: Backend Judge0 Execution Service Module
 - [ ] Task 4: Real-time Battle Engine & Matchmaker
