@@ -16,7 +16,7 @@
     "dev": "tsc -w",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": {
+  "dependencies": {
     "typescript": "^5.4.5"
   }
 }

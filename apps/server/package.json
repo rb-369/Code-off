@@ -13,24 +13,24 @@
   "dependencies": {
     "@code-off/db": "*",
     "@code-off/shared": "*",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.12.12",
+    "@types/uuid": "^9.0.8",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "socket.io": "^4.7.5",
+    "typescript": "^5.4.5",
     "uuid": "^9.0.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
-    "@types/express": "^4.17.21",
-    "@types/node": "^20.12.12",
     "@types/socket.io-client": "^1.4.36",
     "@types/supertest": "^7.2.1",
-    "@types/uuid": "^9.0.8",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.1",
     "tsx": "^4.11.0",
-    "typescript": "^5.4.5",
     "vitest": "^1.6.1"
   }
 }
