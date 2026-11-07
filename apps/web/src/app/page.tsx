@@ -17,6 +17,7 @@ import {
   Swords,
   Gauge,
   Sparkles,
+  ArrowRight,
 } from 'lucide-react';
 import {
   CONFIG_DRAW_WINDOW_MS,
@@ -27,6 +28,7 @@ import {
   GameMode,
 } from '@code-off/shared';
 import { HeaderNav } from '../components/HeaderNav';
+import { LandingView } from '../components/LandingView';
 import { LobbyView } from '../components/LobbyView';
 import { BattleArena } from '../components/BattleArena';
 import { MatchEndModal } from '../components/MatchEndModal';
@@ -34,7 +36,7 @@ import { CodeOffLogo } from '../components/CodeOffLogo';
 import { useBattleSocket } from '../lib/useBattleSocket';
 
 export default function HomePage() {
-  const [currentView, setCurrentView] = useState<'LOBBY' | 'ARENA' | 'TELEMETRY'>('LOBBY');
+  const [currentView, setCurrentView] = useState<'LANDING' | 'LOBBY' | 'ARENA' | 'TELEMETRY'>('LANDING');
 
   const {
     connected,
@@ -102,8 +104,8 @@ export default function HomePage() {
   const oppPassed = opponentTelemetry.passedCount || 0;
 
   return (
-    <div className="min-h-screen bg-[#080A0F] text-slate-100">
-      {/* 1. Fixed Cyberpunk Navigation Bar */}
+    <div className="min-h-screen bg-paper text-ink font-sans">
+      {/* 1. Tactical Navigation Bar */}
       <HeaderNav
         currentView={currentView}
         onViewChange={setCurrentView}
@@ -115,21 +117,34 @@ export default function HomePage() {
       />
 
       {/* Main Content Area */}
-      <main className="pt-20 pb-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="py-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Global Socket Error Banner for Non-Arena Views */}
         {socketError && currentView !== 'ARENA' && (
-          <div className="mb-4 bg-rose-950/20 border border-rose-500/20 rounded-xl p-3 flex items-center justify-between text-xs text-rose-300 animate-in fade-in">
+          <div className="mb-4 bg-paper-3 border border-accent rounded-[2px] p-3 flex items-center justify-between text-xs text-accent font-bold animate-in fade-in">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-accent shrink-0" />
               <span>{socketError.message}</span>
             </div>
             <button
               onClick={clearSocketError}
-              className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-medium hover:bg-rose-500/30 transition-colors"
+              className="px-2.5 py-0.5 rounded-[2px] bg-paper text-ink-2 text-xs font-bold hover:bg-paper-2 hover:text-ink transition-colors border border-rule"
             >
               Dismiss
             </button>
           </div>
+        )}
+
+        {/* VIEW 0: LANDING */}
+        {currentView === 'LANDING' && (
+          <LandingView
+            onEnterLobby={() => setCurrentView('LOBBY')}
+            onStartPractice={() => startPracticeMatch()}
+            onJoinQueue={joinQueue}
+            connected={connected}
+            username={user.username}
+            trophies={user.trophies}
+            mmr={user.mmr}
+          />
         )}
 
         {/* VIEW A: LOBBY */}
@@ -182,12 +197,12 @@ export default function HomePage() {
                   <CodeOffLogo size="lg" />
                 </div>
 
-                <div className="space-y-1.5">
-                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                    No Active Duel
+                <div className="space-y-2">
+                  <h2 className="hud-display text-2xl sm:text-3xl text-ink font-bold">
+                    No active duel
                   </h2>
-                  <p className="text-slate-400 text-xs sm:text-sm max-w-sm mx-auto leading-relaxed">
-                    You are not currently in a battle. Queue up for a 1v1 match or practice in the solo sandbox rig.
+                  <p className="text-ink-muted text-xs sm:text-sm max-w-sm mx-auto leading-relaxed font-normal">
+                    You are outside the combat zone. Enter live 1v1 matchmaking or test your algorithms in the solo sandbox rig.
                   </p>
                 </div>
 
@@ -197,15 +212,18 @@ export default function HomePage() {
                       setCurrentView('LOBBY');
                       joinQueue(GameMode.CLASSIC_DUEL, true);
                     }}
-                    className="btn-primary w-full sm:w-auto text-xs !py-2.5 !px-5"
+                    className="btn-primary w-full sm:w-auto text-xs !py-3 !px-6 font-bold flex items-center justify-center gap-2"
                   >
-                    <span>Enter Matchmaking &rarr;</span>
+                    <Swords className="w-4 h-4" />
+                    <span>Enter 1v1 Matchmaking</span>
+                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </button>
                   <button
                     onClick={() => startPracticeMatch()}
-                    className="btn-secondary w-full sm:w-auto text-xs !py-2.5 !px-5"
+                    className="btn-secondary w-full sm:w-auto text-xs !py-3 !px-5 font-bold flex items-center justify-center gap-1.5"
                   >
-                    Solo Practice Rig
+                    <Cpu className="w-4 h-4 text-ink-muted" />
+                    <span>Solo sandbox rig</span>
                   </button>
                 </div>
               </div>
@@ -220,16 +238,16 @@ export default function HomePage() {
             <div className="premium-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-sky-400" />
-                  <h2 className="text-base font-bold text-white tracking-tight">
+                  <Activity className="w-4 h-4 text-accent" />
+                  <h2 className="text-base font-bold text-ink tracking-tight">
                     Engine System Specifications
                   </h2>
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-muted font-normal">
                   Authoritative runtime guarantees, anti-cheat rules, and sandboxing limits.
                 </p>
               </div>
-              <span className="pill-badge pill-emerald">
+              <span className="pill-badge badge-sky font-bold">
                 {connected ? 'Cluster Online' : 'Offline'}
               </span>
             </div>
@@ -237,73 +255,73 @@ export default function HomePage() {
             {/* Spec Matrix Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Draw Window</span>
-                  <span className="text-sky-400 font-mono">
-                    {CONFIG_DRAW_WINDOW_MS}ms
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Draw Window</span>
+                  <span className="text-accent font-bold">
+                    <span className="telemetry-num">{CONFIG_DRAW_WINDOW_MS}</span> ms
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   When both combatants solve all test cases within 500ms of each other, the engine awards an authoritative draw.
                 </p>
               </div>
 
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Reconnect Grace</span>
-                  <span className="text-sky-400 font-mono">
-                    {CONFIG_RECONNECT_GRACE_SEC}s
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Reconnect Grace</span>
+                  <span className="text-accent2 font-bold">
+                    <span className="telemetry-num">{CONFIG_RECONNECT_GRACE_SEC}</span> s
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   Clock never pauses. Disconnected combatants are granted 60 seconds to reconnect before an automatic forfeit is triggered.
                 </p>
               </div>
 
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Anti-Cheat</span>
-                  <span className="text-rose-400 font-mono">
-                    {CONFIG_MAX_STRIKES} Strikes
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Anti-Cheat</span>
+                  <span className="text-accent font-bold">
+                    <span className="telemetry-num">{CONFIG_MAX_STRIKES}</span> strikes
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   External pastes incur strikes. 3 strikes result in disqualification. Window blur events log non-punitive telemetry.
                 </p>
               </div>
 
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Cooldown</span>
-                  <span className="text-slate-300 font-mono">
-                    {CONFIG_SUBMISSION_COOLDOWN_SEC}s
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Cooldown</span>
+                  <span className="text-ink-2 font-bold">
+                    <span className="telemetry-num">{CONFIG_SUBMISSION_COOLDOWN_SEC}</span> s
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   5-second cooldown between submission requests ensures sandbox queue integrity and prevents brute-force spamming.
                 </p>
               </div>
 
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Submission Quota</span>
-                  <span className="text-slate-300 font-mono">
-                    {CONFIG_MAX_SUBMISSIONS_PER_MATCH} Max
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Submission Quota</span>
+                  <span className="text-ink-2 font-bold">
+                    <span className="telemetry-num">{CONFIG_MAX_SUBMISSIONS_PER_MATCH}</span> max
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   Each combatant is permitted up to 15 submissions per match to preserve execution cluster resources.
                 </p>
               </div>
 
               <div className="premium-card p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-400">Loss Mitigation</span>
-                  <span className="text-emerald-400 font-mono">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-ink-muted">Loss Mitigation</span>
+                  <span className="text-accent2 font-bold">
                     Active
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed font-normal">
                   Near-misses (&lt;30s) receive a 60% trophy loss reduction; completing &ge;75% of tests reduces loss by 40%.
                 </p>
               </div>
@@ -314,10 +332,10 @@ export default function HomePage() {
 
       {/* Brand Footer */}
       {currentView !== 'ARENA' && (
-        <footer className="mt-16 py-8 border-t border-white/[0.06] text-center flex flex-col items-center justify-center gap-2 select-none">
+        <footer className="mt-16 py-8 border-t border-rule text-center flex flex-col items-center justify-center gap-2 select-none">
           <CodeOffLogo size="xs" showWordmark />
-          <p className="text-[11px] text-slate-500 font-mono">
-            High-Stakes 1v1 Real-Time Competitive Coding Arena
+          <p className="text-xs text-ink-muted font-normal">
+            High-stakes 1v1 real-time competitive coding arena
           </p>
         </footer>
       )}

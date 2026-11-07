@@ -10,6 +10,9 @@ import {
   Zap,
   Terminal,
   Trophy,
+  Shield,
+  Crosshair,
+  Activity,
 } from 'lucide-react';
 import { OpponentTelemetry } from '@code-off/shared';
 import { soundManager } from '../lib/soundManager';
@@ -89,79 +92,83 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
   const getOpponentStatusPill = () => {
     if (!opponentTelemetry.isConnected) {
       return (
-        <span className="pill-badge pill-rose animate-pulse">
+        <span className="pill-badge badge-orange animate-pulse flex items-center gap-1 font-bold">
           <WifiOff className="w-3 h-3" />
-          Disconnected (45s Grace)
+          <span>Disconnected (45s grace)</span>
         </span>
       );
     }
     if (oppPassed > 0) {
       return (
-        <span className="pill-badge pill-emerald">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          {oppPassed}/{oppTotal} Tests Passed
+        <span className="pill-badge badge-sky flex items-center gap-1 font-bold">
+          <span className="w-1.5 h-1.5 rounded-full bg-accent2 animate-pulse" />
+          <span><span className="telemetry-num">{oppPassed}</span>/<span className="telemetry-num">{oppTotal}</span> tests passed</span>
         </span>
       );
     }
     if (opponentTelemetry.isTyping) {
       return (
-        <span className="pill-badge pill-cyan">
+        <span className="pill-badge badge-sky flex items-center gap-1 font-bold">
           <Terminal className="w-3 h-3 animate-pulse" />
-          Typing...
+          <span>Typing solution…</span>
         </span>
       );
     }
     return (
-      <span className="pill-badge bg-white/[0.05] text-slate-400 border border-white/[0.08]">
-        In Arena
+      <span className="pill-badge badge-neutral flex items-center gap-1 font-bold">
+        <Activity className="w-3 h-3" />
+        <span>In arena</span>
       </span>
     );
   };
 
   return (
-    <div className="premium-card p-3 sm:p-4 select-none">
+    <div className="premium-card p-5 select-none rounded-[16px]">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
         {/* Player 1 Card (You) */}
-        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-3 space-y-2.5">
-          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div className="bg-paper-3 border border-rule rounded-[14px] p-4 space-y-3 shadow-sm">
+          <div className="flex items-center justify-between pb-2 border-b border-rule">
             <div className="flex items-center gap-2">
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase tracking-wider">
-                You
+              <span className="px-2.5 py-0.5 rounded-pill text-xs font-bold bg-accent text-accent-ink shadow-sm">
+                YOU
               </span>
-              <span className="font-semibold text-xs text-white truncate max-w-[130px]">
+              <span className="font-bold text-xs text-ink truncate max-w-[130px]">
                 {myUsername}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span className="text-amber-400 font-medium">🏆 {myTrophies}</span>
-              <span>·</span>
-              <span>{myMmr} MMR</span>
+            <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <span className="text-trophy font-bold flex items-center gap-1">
+                <Trophy className="w-3 h-3" />
+                <span className="telemetry-num">{myTrophies}</span>
+              </span>
+              <span className="text-ink-muted">/</span>
+              <span className="font-bold"><span className="telemetry-num">{myMmr}</span> MMR</span>
             </div>
           </div>
 
-          {/* Clean Progress Bar */}
+          {/* Test Progress Bar */}
           <div className="space-y-1">
             <div className="flex justify-between items-center text-xs">
-              <span className="text-[11px] text-slate-400">
-                Tests Passing
+              <span className="text-xs text-ink font-bold">
+                Test assertion progress
               </span>
-              <span className="text-xs font-mono font-medium text-slate-200">
-                {myPassedCount} / {myTotalCount} ({myPassPct}%)
+              <span className="text-xs font-bold text-ink">
+                <span className="telemetry-num">{myPassedCount}</span> / <span className="telemetry-num">{myTotalCount}</span> (<span className="telemetry-num">{myPassPct}</span>%)
               </span>
             </div>
-            <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-paper rounded-pill overflow-hidden p-[2px] border border-rule shadow-inner">
               <div
-                className="h-full bg-sky-400 rounded-full transition-all duration-300"
-                style={{ width: `${myPassPct}%` }}
+                className="h-full w-full bg-accent rounded-pill origin-left transition-transform duration-300"
+                style={{ transform: `scaleX(${myPassPct / 100})` }}
               />
             </div>
           </div>
 
           {/* Strikes */}
-          <div className="flex items-center justify-between pt-1 text-[11px] text-slate-400 border-t border-white/[0.04]">
-            <span className="flex items-center gap-1 text-slate-500">
-              <ShieldAlert className="w-3 h-3" />
-              Strikes:
+          <div className="flex items-center justify-between pt-1 text-xs text-ink-muted border-t border-rule font-bold">
+            <span className="flex items-center gap-1 text-ink-muted">
+              <ShieldAlert className="w-3.5 h-3.5 text-accent" />
+              <span>Anti-cheat strikes:</span>
             </span>
             <div className="flex items-center gap-1.5">
               {[0, 1, 2].map((idx) => {
@@ -170,10 +177,10 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
                   <div
                     key={idx}
                     title={hasStrike ? 'Anti-cheat strike incurred' : 'Clean strike slot'}
-                    className={`w-4 h-4 rounded-full flex items-center justify-center font-bold text-[9px] border transition-colors ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs border transition-colors ${
                       hasStrike
-                        ? 'bg-rose-500/20 border-rose-500 text-rose-300'
-                        : 'bg-white/[0.04] border-white/[0.08] text-slate-600'
+                        ? 'bg-status-error text-paper border-status-error'
+                        : 'bg-paper-2 border-rule text-ink-muted'
                     }`}
                   >
                     {hasStrike ? '✕' : ''}
@@ -184,82 +191,85 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
           </div>
         </div>
 
-        {/* Center: Authoritative Digital Clock */}
-        <div className="flex flex-col items-center justify-center text-center space-y-1.5 py-1">
+        {/* Center: Authoritative Digital Clock & Match Status */}
+        <div className="flex flex-col items-center justify-center text-center space-y-2 py-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <CodeOffLogo size={14} withPlate={false} />
-              1v1 Duel
+            <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <Swords className="w-3.5 h-3.5 text-accent" />
+              <span className="hud-display text-sm">1v1 Duel face-off</span>
             </span>
-            <span className="text-[10px] text-slate-500">
+            <span className="pill-badge badge-sky text-xs font-bold">
               {isRanked ? 'Ranked' : 'Casual'}
             </span>
           </div>
 
           {/* Digital Clock Display */}
           <div
-            className={`px-5 py-1.5 rounded-full flex items-center gap-2.5 transition-all border ${
+            className={`px-5 py-2.5 rounded-pill flex items-center gap-2.5 border transition-colors shadow-sm ${
               isTimeExpired
-                ? 'bg-rose-950/30 border-rose-500/40 text-rose-300'
+                ? 'bg-status-error/15 border-status-error text-status-error'
                 : isWarningTime
-                ? 'bg-rose-950/20 border-rose-500/30 text-rose-300'
-                : 'bg-white/[0.03] border-white/[0.08] text-white'
+                ? 'bg-status-error/15 border-status-error text-status-error animate-pulse'
+                : 'bg-paper-2 border-rule text-ink'
             }`}
           >
-            <Clock className={`w-4 h-4 ${isWarningTime ? 'text-rose-400 animate-pulse' : 'text-slate-400'}`} />
-            <span className="text-xl sm:text-2xl font-bold font-mono tracking-wider">
+            <Clock className={`w-4 h-4 ${isWarningTime ? 'text-status-error animate-pulse' : 'text-accent2'}`} />
+            <span className="text-xl sm:text-2xl font-bold telemetry-num tracking-wider">
               {formatTime(secondsRemaining)}
             </span>
             {isWarningTime && (
-              <span className="text-[10px] font-semibold text-rose-400 uppercase">
+              <span className="text-xs font-bold text-status-error">
                 Final 30s
               </span>
             )}
           </div>
 
-          <div className="text-[10px] text-slate-500 uppercase tracking-wider">
-            {isTimeExpired ? 'Deadline Reached' : 'Server Clock'}
+          <div className="text-xs text-ink-muted font-bold">
+            {isTimeExpired ? 'Match deadline reached' : 'Authoritative server clock'}
           </div>
         </div>
 
         {/* Player 2 Card (Opponent) */}
-        <div className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-3 space-y-2.5">
-          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div className="bg-paper-3 border border-rule rounded-[14px] p-4 space-y-3 shadow-sm">
+          <div className="flex items-center justify-between pb-2 border-b border-rule">
             <div className="flex items-center gap-2">
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white/[0.08] text-slate-300 border border-white/[0.1] uppercase tracking-wider">
-                Rival
+              <span className="px-2.5 py-0.5 rounded-pill text-xs font-bold bg-accent2 text-accent2-ink shadow-sm">
+                RIVAL
               </span>
-              <span className="font-semibold text-xs text-white truncate max-w-[130px]">
+              <span className="font-bold text-xs text-ink truncate max-w-[130px]">
                 {opponentUsername}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <span className="text-amber-400 font-medium">🏆 {opponentTrophies}</span>
-              <span>·</span>
-              <span>{opponentMmr} MMR</span>
+            <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+              <span className="text-trophy font-bold flex items-center gap-1">
+                <Trophy className="w-3 h-3" />
+                <span className="telemetry-num">{opponentTrophies}</span>
+              </span>
+              <span className="text-ink-muted">/</span>
+              <span className="font-bold"><span className="telemetry-num">{opponentMmr}</span> MMR</span>
             </div>
           </div>
 
           {/* Opponent Progress Bar */}
           <div className="space-y-1">
             <div className="flex justify-between items-center text-xs">
-              <span className="text-[11px] text-slate-400">
-                Opponent Tests
+              <span className="text-xs text-ink font-bold">
+                Rival assertion progress
               </span>
-              <span className="text-xs font-mono font-medium text-slate-200">
-                {oppPassed} / {oppTotal} ({oppPassPct}%)
+              <span className="text-xs font-bold text-ink">
+                <span className="telemetry-num">{oppPassed}</span> / <span className="telemetry-num">{oppTotal}</span> (<span className="telemetry-num">{oppPassPct}</span>%)
               </span>
             </div>
-            <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+            <div className="h-2.5 w-full bg-paper rounded-pill overflow-hidden p-[2px] border border-rule shadow-inner">
               <div
-                className="h-full bg-slate-400 rounded-full transition-all duration-300"
-                style={{ width: `${oppPassPct}%` }}
+                className="h-full w-full bg-accent2 rounded-pill origin-left transition-transform duration-300"
+                style={{ transform: `scaleX(${oppPassPct / 100})` }}
               />
             </div>
           </div>
 
           {/* Opponent Status Pill & Strikes */}
-          <div className="flex items-center justify-between pt-1 border-t border-white/[0.04] text-[11px]">
+          <div className="flex items-center justify-between pt-1 border-t border-rule text-xs font-bold">
             {getOpponentStatusPill()}
             <div className="flex items-center gap-1.5">
               {[0, 1, 2].map((idx) => {
@@ -269,10 +279,10 @@ export const OpponentHUD: React.FC<OpponentHUDProps> = ({
                   <div
                     key={idx}
                     title={hasStrike ? 'Opponent incurred anti-cheat strike' : 'Clean strike slot'}
-                    className={`w-4 h-4 rounded-full flex items-center justify-center font-bold text-[9px] border transition-colors ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs border transition-colors ${
                       hasStrike
-                        ? 'bg-rose-500/20 border-rose-500 text-rose-300'
-                        : 'bg-white/[0.04] border-white/[0.08] text-slate-600'
+                        ? 'bg-status-error text-paper border-status-error'
+                        : 'bg-paper-2 border-rule text-ink-muted'
                     }`}
                   >
                     {hasStrike ? '✕' : ''}

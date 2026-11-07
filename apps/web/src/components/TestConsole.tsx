@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   Terminal,
+  Zap,
 } from 'lucide-react';
 import { SubmissionResult, SubmissionStatus } from '@code-off/shared';
 
@@ -38,46 +39,46 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
       case SubmissionStatus.ACCEPTED:
       case 40:
         return (
-          <span className="pill-badge pill-emerald">
+          <span className="pill-badge badge-sky flex items-center gap-1.5 font-bold">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Accepted (100% Passed)
+            <span>Accepted (100% passed)</span>
           </span>
         );
       case SubmissionStatus.WRONG_ANSWER:
       case 41:
         return (
-          <span className="pill-badge pill-rose">
+          <span className="pill-badge badge-orange flex items-center gap-1.5 font-bold">
             <XCircle className="w-3.5 h-3.5" />
-            Wrong Answer
+            <span>Wrong answer</span>
           </span>
         );
       case SubmissionStatus.TIME_LIMIT_EXCEEDED:
       case 42:
         return (
-          <span className="pill-badge pill-rose">
+          <span className="pill-badge badge-orange flex items-center gap-1.5 font-bold">
             <Clock className="w-3.5 h-3.5" />
-            Time Limit Exceeded
+            <span>Time limit exceeded</span>
           </span>
         );
       case SubmissionStatus.COMPILATION_ERROR:
       case 44:
         return (
-          <span className="pill-badge pill-amber">
+          <span className="pill-badge badge-gold flex items-center gap-1.5 font-bold">
             <AlertOctagon className="w-3.5 h-3.5" />
-            Compilation Error
+            <span>Compilation error</span>
           </span>
         );
       case SubmissionStatus.RUNNING:
       case SubmissionStatus.QUEUED:
         return (
-          <span className="pill-badge pill-cyan animate-pulse">
+          <span className="pill-badge badge-sky animate-pulse flex items-center gap-1.5 font-bold">
             <Cpu className="w-3.5 h-3.5 animate-spin" />
-            Evaluating...
+            <span>Evaluating submission…</span>
           </span>
         );
       default:
         return (
-          <span className="pill-badge bg-white/[0.05] text-slate-400">
+          <span className="pill-badge badge-neutral font-bold">
             Status: {String(status)}
           </span>
         );
@@ -90,14 +91,14 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
   return (
     <div className="premium-card overflow-hidden">
       {/* Console Top Action Bar */}
-      <div className="p-3 bg-white/[0.01] border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3 bg-paper-2 border-b border-rule flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+            className="flex items-center gap-1.5 text-xs font-bold text-ink hover:text-accent transition-colors"
           >
-            <Layers className="w-4 h-4 text-slate-400" />
-            <span>Diagnostics</span>
+            <Layers className="w-4 h-4 text-accent2" />
+            <span className="text-xs font-bold">Submission diagnostics</span>
             {isExpanded ? (
               <ChevronDown className="w-3.5 h-3.5" />
             ) : (
@@ -112,24 +113,24 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
           <button
             onClick={onRunSampleTests}
             disabled={isEvaluating}
-            className="btn-secondary !text-xs !py-1.5 !px-3.5 disabled:opacity-40 flex items-center gap-1.5"
+            className="btn-secondary !text-xs !py-2 !px-4 disabled:opacity-40 flex items-center gap-1.5 font-bold"
           >
-            <Play className="w-3.5 h-3.5 fill-current text-slate-400" />
-            <span>Run Tests</span>
+            <Play className="w-3.5 h-3.5 fill-current text-ink-muted" />
+            <span>Run sample tests</span>
           </button>
 
           <button
             onClick={onSubmitSolution}
             disabled={isEvaluating || cooldownSec > 0}
-            className="btn-primary !text-xs !py-1.5 !px-4 disabled:opacity-40 flex items-center gap-1.5 font-bold"
+            className="btn-primary !text-xs !py-2 !px-5 disabled:opacity-40 flex items-center gap-1.5 font-bold"
           >
             <Send className="w-3.5 h-3.5" />
             <span>
               {cooldownSec > 0
                 ? `Cooldown (${cooldownSec}s)`
                 : isEvaluating
-                ? 'Evaluating...'
-                : 'Submit Solution'}
+                ? 'Evaluating…'
+                : 'Submit solution'}
             </span>
           </button>
         </div>
@@ -137,52 +138,56 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
       {/* Expandable Console Body */}
       {isExpanded && (
-        <div className="p-4 bg-black/40 text-xs space-y-4">
+        <div className="p-4 bg-paper text-xs space-y-4">
           {latestSubmission ? (
             <div className="space-y-4">
               {/* Telemetry Metric Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
-                    Passed Tests
+                <div className="bg-paper-2 border border-rule rounded-[12px] p-3 shadow-sm">
+                  <span className="text-xs text-ink-muted block font-bold">
+                    Passed test cases
                   </span>
-                  <span className="text-sm font-semibold text-white font-mono mt-0.5 block">
-                    {latestSubmission.passedCount} / {latestSubmission.totalCount}
-                  </span>
-                </div>
-
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
-                    Runtime
-                  </span>
-                  <span className="text-sm font-semibold text-slate-200 font-mono mt-0.5 block">
-                    {latestSubmission.runtimeSec !== undefined && latestSubmission.runtimeSec !== null
-                      ? `${Math.round(latestSubmission.runtimeSec * 1000)} ms`
-                      : 'N/A'}
+                  <span className="text-sm sm:text-base font-bold text-ink mt-0.5 block">
+                    <span className="telemetry-num">{latestSubmission.passedCount}</span> / <span className="telemetry-num">{latestSubmission.totalCount}</span>
                   </span>
                 </div>
 
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
-                    Memory
+                <div className="bg-paper-2 border border-rule rounded-[12px] p-3 shadow-sm">
+                  <span className="text-xs text-ink-muted block font-bold">
+                    Execution runtime
                   </span>
-                  <span className="text-sm font-semibold text-slate-200 font-mono mt-0.5 block">
-                    {latestSubmission.memoryKb
-                      ? `${Math.round(latestSubmission.memoryKb / 1024)} MB`
-                      : 'N/A'}
+                  <span className="text-sm sm:text-base font-bold text-accent2 mt-0.5 block">
+                    {latestSubmission.runtimeSec !== undefined && latestSubmission.runtimeSec !== null ? (
+                      <span><span className="telemetry-num font-mono">{Math.round(latestSubmission.runtimeSec * 1000)}</span> ms</span>
+                    ) : (
+                      'N/A'
+                    )}
                   </span>
                 </div>
 
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-lg p-2.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-medium block">
-                    Failure Point
+                <div className="bg-paper-2 border border-rule rounded-[12px] p-3 shadow-sm">
+                  <span className="text-xs text-ink-muted block font-bold">
+                    Memory consumed
                   </span>
-                  <span className="text-sm font-semibold font-mono mt-0.5 block">
+                  <span className="text-sm sm:text-base font-bold text-ink-2 mt-0.5 block">
+                    {latestSubmission.memoryKb ? (
+                      <span><span className="telemetry-num font-mono">{Math.round(latestSubmission.memoryKb / 1024)}</span> MB</span>
+                    ) : (
+                      'N/A'
+                    )}
+                  </span>
+                </div>
+
+                <div className="bg-paper-2 border border-rule rounded-[12px] p-3 shadow-sm">
+                  <span className="text-xs text-ink-muted block font-bold">
+                    Failure assertion
+                  </span>
+                  <span className="text-sm sm:text-base font-bold mt-0.5 block">
                     {latestSubmission.failedCaseIndex !== null &&
                     latestSubmission.failedCaseIndex !== undefined ? (
-                      <span className="text-rose-400">Case #{latestSubmission.failedCaseIndex}</span>
+                      <span className="text-accent font-bold">Failed on case <span className="telemetry-num font-mono">#{latestSubmission.failedCaseIndex}</span></span>
                     ) : (
-                      <span className="text-emerald-400">All Passed ✓</span>
+                      <span className="text-status-success font-bold">100% Passed ✓</span>
                     )}
                   </span>
                 </div>
@@ -190,11 +195,12 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
               {/* Visual Test Case Badges */}
               {totalCount > 0 && (
-                <div className="bg-white/[0.015] border border-white/[0.05] rounded-lg p-3 space-y-2">
-                  <span className="text-[11px] text-slate-400 font-medium block">
-                    Test Case Breakdown:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="bg-paper-2 border border-rule rounded-[12px] p-3.5 space-y-2.5 shadow-sm">
+                  <div className="flex items-center justify-between text-xs text-ink-muted font-bold">
+                    <span>Test assertion breakdown</span>
+                    <span><span className="telemetry-num">{passedCount}</span> passed of <span className="telemetry-num">{totalCount}</span></span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     {Array.from({ length: totalCount }).map((_, i) => {
                       const caseNum = i + 1;
                       const isPass = caseNum <= passedCount;
@@ -203,16 +209,16 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
                       return (
                         <div
                           key={i}
-                          className={`px-2 py-0.5 rounded border text-[11px] font-mono font-medium flex items-center gap-1 ${
+                          className={`px-2.5 py-1 rounded-[2px] border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors ${
                             isPass
-                              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                              ? 'bg-accent2/15 border-accent2 text-accent2'
                               : isFailedFirst
-                              ? 'bg-rose-500/20 border-rose-500/30 text-rose-300 font-semibold'
-                              : 'bg-white/[0.02] border-white/[0.04] text-slate-600'
+                              ? 'bg-accent/20 border-accent text-accent'
+                              : 'bg-paper-3 border-rule text-ink-muted'
                           }`}
                         >
                           <span>#{caseNum}</span>
-                          <span>{isPass ? '✓' : isFailedFirst ? '✗' : '–'}</span>
+                          <span>{isPass ? '✓' : isFailedFirst ? '✕' : '–'}</span>
                         </div>
                       );
                     })}
@@ -222,22 +228,22 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
               {/* Compiler Error / Diagnostics Box */}
               {latestSubmission.compilerOutput && (
-                <div className="border border-rose-500/20 rounded-lg bg-black/60 p-3 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs text-rose-400 font-medium">
-                    <AlertOctagon className="w-3.5 h-3.5" />
-                    <span>Compiler Trace:</span>
+                <div className="border border-accent rounded-[2px] bg-paper-3 p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs text-accent font-bold">
+                    <AlertOctagon className="w-4 h-4" />
+                    <span>Compiler diagnostic trace:</span>
                   </div>
-                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-rose-300/90">
+                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-accent bg-paper p-3 rounded-[2px] border border-rule">
                     {latestSubmission.compilerOutput}
                   </pre>
                 </div>
               )}
             </div>
           ) : (
-            <div className="text-slate-500 flex items-center gap-3 py-2">
-              <Terminal className="w-4 h-4 text-slate-400 shrink-0" />
-              <p className="text-xs text-slate-400">
-                Ready to evaluate. Click <strong className="text-slate-200">&quot;Run Tests&quot;</strong> to test sample cases, or <strong className="text-white">&quot;Submit Solution&quot;</strong> for full evaluation.
+            <div className="text-ink-muted flex items-center gap-3 py-2">
+              <Terminal className="w-4 h-4 text-accent2 shrink-0" />
+              <p className="text-xs text-ink-muted">
+                Duel execution engine ready. Test against sample cases with <strong className="text-ink-2">&quot;Run sample tests&quot;</strong>, or submit for authoritative scoring with <strong className="text-accent">&quot;Submit solution&quot;</strong>.
               </p>
             </div>
           )}

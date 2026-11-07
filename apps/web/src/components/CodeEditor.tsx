@@ -108,49 +108,48 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     };
   }, [onWindowBlur]);
 
-  // Handle Monaco Mount
   const handleEditorDidMount = (editor: any, monaco: any) => {
     editorRef.current = editor;
 
-    // Track internal copy/cut actions
+    // Track internal copy cuts to prevent false paste detections
     editor.onKeyDown((e: any) => {
-      const isCopy = (e.ctrlKey || e.metaKey) && e.code === 'KeyC';
-      const isCut = (e.ctrlKey || e.metaKey) && e.code === 'KeyX';
-
-      if (isCopy || isCut) {
-        const selection = editor.getModel()?.getValueInRange(editor.getSelection());
+      // Cmd/Ctrl + C or Cmd/Ctrl + X
+      if ((e.ctrlKey || e.metaKey) && (e.keyCode === 33 || e.keyCode === 54)) {
+        const selection = editor.getModel().getValueInRange(editor.getSelection());
         if (selection) {
           internalClipboardRef.current = selection;
         }
       }
     });
 
-    // Monaco onPaste intercept
+    // Intercept Monaco paste events
     editor.onDidPaste((e: any) => {
       const pastedRange = e.range;
-      const model = editor.getModel();
-      if (!model) return;
+      const pastedText = editor.getModel().getValueInRange(pastedRange);
 
-      const pastedText = model.getValueInRange(pastedRange);
-
-      if (pastedText && pastedText !== internalClipboardRef.current) {
-        setPasteWarning(`External paste of ${pastedText.length} characters detected`);
-        setTimeout(() => setPasteWarning(null), 4000);
+      // Check if pasted text matches internal copy buffer
+      if (pastedText && pastedText.trim() !== internalClipboardRef.current.trim()) {
+        setPasteWarning('External clipboard injection logged');
         onExternalPaste(pastedText);
+
+        setTimeout(() => {
+          setPasteWarning(null);
+        }, 4000);
       }
     });
   };
 
   const handleEditorChange = (value: string | undefined) => {
-    const nextCode = value || '';
-    onChangeCode(nextCode);
+    const val = value || '';
+    onChangeCode(val);
 
-    // Leading-edge typing indicator guard
+    // Immediate leading-edge typing event
     if (!isTypingActiveRef.current) {
       isTypingActiveRef.current = true;
       onTyping(true);
     }
 
+    // Debounce the trailing-edge stop typing event
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     typingTimerRef.current = setTimeout(() => {
       isTypingActiveRef.current = false;
@@ -159,41 +158,42 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const handleResetStarter = () => {
-    if (confirm('Reset your code back to the initial starter template? Current edits will be replaced.')) {
-      const starter = (problem as any)[selectedLanguage.starterKey] || '';
-      onChangeCode(starter);
+    const starter = (problem as any)[selectedLanguage.starterKey] || '';
+    onChangeCode(starter);
+    if (editorRef.current) {
+      editorRef.current.setValue(starter);
     }
   };
 
-  const lineCount = (code || '').split('\n').length;
+  const lineCount = code.split('\n').length;
 
   return (
     <div className="premium-card flex flex-col h-full overflow-hidden">
-      {/* Editor Header Bar */}
-      <div className="p-3 border-b border-white/[0.07] bg-white/[0.01] flex flex-wrap items-center justify-between gap-3">
+      {/* Editor Top Control Bar */}
+      <div className="p-3 bg-paper-2 border-b border-rule flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-slate-400" />
-          <span className="font-semibold text-xs text-white">
-            Editor
+          <Code2 className="w-4 h-4 text-accent" />
+          <span className="text-xs font-bold text-ink">
+            Solution editor
           </span>
-          <span className="text-[11px] text-slate-500 font-mono">
-            {lineCount} lines
+          <span className="text-xs text-ink-muted hidden sm:inline font-mono">
+            <span className="telemetry-num">{lineCount}</span> lines
           </span>
         </div>
 
         {/* Language selector & reset buttons */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-white/[0.08] bg-black/40 p-0.5">
+          <div className="inline-flex rounded-[2px] border border-rule bg-paper p-0.5">
             {SUPPORTED_LANGUAGES.map((lang) => {
               const isSelected = selectedLanguage.id === lang.id;
               return (
                 <button
                   key={lang.id}
                   onClick={() => onChangeLanguage(lang)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                  className={`px-2.5 py-0.5 text-xs font-bold rounded-[2px] transition-colors ${
                     isSelected
-                      ? 'bg-white/10 text-white font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-accent text-accent-ink shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   {lang.name}
@@ -205,9 +205,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             onClick={handleResetStarter}
             title="Reset code to original starter template"
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06] text-xs text-slate-400 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-[2px] border border-rule bg-paper hover:bg-paper-3 text-xs text-ink-muted hover:text-ink font-bold transition-colors"
           >
-            <RotateCcw className="w-3 h-3 text-slate-400" />
+            <RotateCcw className="w-3 h-3 text-ink-muted" />
             <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
@@ -215,27 +215,27 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
       {/* Anti-Cheat Alert Banners */}
       {blurWarning && (
-        <div className="bg-amber-950/20 border-b border-amber-500/20 px-3.5 py-2 flex items-center justify-between text-xs text-amber-300">
+        <div className="bg-paper-3 border-b border-accent px-3.5 py-2 flex items-center justify-between text-xs text-accent font-bold">
           <div className="flex items-center gap-2">
-            <EyeOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <EyeOff className="w-3.5 h-3.5 text-accent shrink-0" />
             <span>Window focus lost. Please stay in the duel arena.</span>
           </div>
-          <span className="text-[10px] text-amber-400/80 uppercase font-mono">Telemetry Active</span>
+          <span className="text-xs font-bold">Telemetry active</span>
         </div>
       )}
 
       {pasteWarning && (
-        <div className="bg-rose-950/20 border-b border-rose-500/20 px-3.5 py-2 flex items-center justify-between text-xs text-rose-300">
+        <div className="bg-paper-3 border-b border-accent px-3.5 py-2 flex items-center justify-between text-xs text-accent font-bold">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-            <span>Anti-Cheat Notice: {pasteWarning}</span>
+            <AlertTriangle className="w-3.5 h-3.5 text-accent shrink-0" />
+            <span>Anti-cheat notice: {pasteWarning}</span>
           </div>
-          <span className="text-[10px] text-rose-400/80 uppercase font-mono">Strike Incurred</span>
+          <span className="text-xs font-bold">Strike logged</span>
         </div>
       )}
 
       {/* Monaco Container */}
-      <div className="flex-1 min-h-[380px] bg-[#1E1E1E] relative">
+      <div className="flex-1 min-h-[380px] bg-paper relative">
         <Monaco
           height="100%"
           language={selectedLanguage.monacoLang}

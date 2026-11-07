@@ -44,7 +44,7 @@ submissionRouter.post('/submissions', async (req: Request, res: Response) => {
     // 2. Authoritatively resolve problem on the server
     let problem: any = null;
 
-    if (process.env.DATABASE_URL) {
+    if (process.env.DATABASE_URL && process.env.NODE_ENV !== 'test') {
       // Try database lookup first
       try {
         const match = await (prisma as any).match.findUnique({
