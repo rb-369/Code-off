@@ -53,6 +53,8 @@ model User {
   email           String?         @unique
   passwordHash    String?
   avatarUrl       String?
+  oauthProvider   String?
+  oauthId         String?
   accountType     AccountType     @default(GUEST)
   trophies        Int             @default(0)
   highestTrophies Int             @default(0)

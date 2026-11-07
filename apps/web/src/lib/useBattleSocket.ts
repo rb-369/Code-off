@@ -18,11 +18,18 @@ import {
   AccountType,
   SubmissionStatus,
   ResultVerdict,
+  RegisterPayload,
+  LoginPayload,
+  OAuthPayload,
+  AuthResponse,
 } from '@code-off/shared';
 import { soundManager } from './soundManager';
 
 const rawSocketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
 const SOCKET_URL = rawSocketUrl.replace(/\/$/, '');
+
+const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+const API_URL = rawApiUrl.replace(/\/$/, '');
 
 export interface ActiveMatchState {
   matchId: string;
@@ -149,9 +156,21 @@ export function useBattleSocket() {
   const [socket, setSocket] = useState<ClientSocket | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
 
-  // User state - starts with deterministic DEFAULT_USER to guarantee SSR/client hydration match
+  // User & Auth state
   const [user, setUser] = useState<UserSession>(DEFAULT_USER);
+  const [token, setToken] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+
+  const openAuthModal = useCallback((mode: 'login' | 'register' = 'login') => {
+    setAuthModalMode(mode);
+    setIsAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setIsAuthModalOpen(false);
+  }, []);
 
   // Matchmaking queue state
   const [queueStatus, setQueueStatus] = useState<QueueStatusState>({
@@ -190,32 +209,156 @@ export function useBattleSocket() {
     activeMatchRef.current = activeMatch;
   }, [activeMatch]);
 
-  // Hydrate user from localStorage once mounted on client
+  // Hydrate user and session from localStorage and verify with backend
   useEffect(() => {
     setIsMounted(true);
-    try {
-      const savedUser = localStorage.getItem('code_off_user');
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        if (parsed && parsed.id && parsed.username) {
-          setUser(parsed);
-          return;
+    const existingToken = typeof window !== 'undefined' ? localStorage.getItem('code_off_token') : null;
+    
+    const loadGuestUser = () => {
+      try {
+        const savedUser = localStorage.getItem('code_off_user');
+        if (savedUser) {
+          const parsed = JSON.parse(savedUser);
+          if (parsed && parsed.id && parsed.username) {
+            setUser(parsed);
+            return;
+          }
         }
-      }
-    } catch {}
+      } catch {}
 
+      const randomId = 'usr_' + Math.random().toString(36).substring(2, 9);
+      const initial: UserSession = {
+        id: randomId,
+        username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
+        accountType: AccountType.GUEST,
+        trophies: 1240,
+        mmr: 1200,
+      };
+      try {
+        localStorage.setItem('code_off_user', JSON.stringify(initial));
+      } catch {}
+      setUser(initial);
+    };
+
+    if (existingToken) {
+      setToken(existingToken);
+      fetch(`${API_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${existingToken}` },
+      })
+        .then((res) => {
+          if (res.ok) return res.json();
+          throw new Error('Token expired');
+        })
+        .then((data) => {
+          if (data?.user) {
+            setUser(data.user);
+            try {
+              localStorage.setItem('code_off_user', JSON.stringify(data.user));
+            } catch {}
+          }
+        })
+        .catch(() => {
+          // Token expired or server unreachable, fallback to guest
+          try {
+            localStorage.removeItem('code_off_token');
+          } catch {}
+          setToken(null);
+          loadGuestUser();
+        });
+    } else {
+      loadGuestUser();
+    }
+  }, []);
+
+  const register = useCallback(async (payload: RegisterPayload) => {
+    try {
+      const res = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, error: data.message || 'Registration failed' };
+      }
+      setUser(data.user);
+      setToken(data.token);
+      try {
+        localStorage.setItem('code_off_token', data.token);
+        localStorage.setItem('code_off_user', JSON.stringify(data.user));
+      } catch {}
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Could not connect to authentication server' };
+    }
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload) => {
+    try {
+      const res = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, error: data.message || 'Invalid credentials' };
+      }
+      setUser(data.user);
+      setToken(data.token);
+      try {
+        localStorage.setItem('code_off_token', data.token);
+        localStorage.setItem('code_off_user', JSON.stringify(data.user));
+      } catch {}
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Could not connect to authentication server' };
+    }
+  }, []);
+
+  const loginWithOAuth = useCallback(async (payload: OAuthPayload) => {
+    try {
+      const res = await fetch(`${API_URL}/api/auth/oauth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, error: data.message || 'OAuth sign-in failed' };
+      }
+      setUser(data.user);
+      setToken(data.token);
+      try {
+        localStorage.setItem('code_off_token', data.token);
+        localStorage.setItem('code_off_user', JSON.stringify(data.user));
+      } catch {}
+      return { success: true };
+    } catch {
+      return { success: false, error: 'OAuth connection failed' };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch(`${API_URL}/api/auth/logout`, { method: 'POST' });
+    } catch {}
+    try {
+      localStorage.removeItem('code_off_token');
+    } catch {}
+    setToken(null);
     const randomId = 'usr_' + Math.random().toString(36).substring(2, 9);
-    const initial: UserSession = {
+    const guestUser: UserSession = {
       id: randomId,
       username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
       accountType: AccountType.GUEST,
       trophies: 1240,
       mmr: 1200,
     };
+    setUser(guestUser);
     try {
-      localStorage.setItem('code_off_user', JSON.stringify(initial));
+      localStorage.setItem('code_off_user', JSON.stringify(guestUser));
     } catch {}
-    setUser(initial);
   }, []);
 
   // Keep user in localStorage
@@ -654,6 +797,16 @@ export function useBattleSocket() {
     connected,
     isMounted,
     user,
+    token,
+    isAuthenticated: user.accountType === AccountType.REGISTERED,
+    isAuthModalOpen,
+    authModalMode,
+    openAuthModal,
+    closeAuthModal,
+    login,
+    register,
+    loginWithOAuth,
+    logout,
     updateUsername,
     queueStatus,
     activeMatch,

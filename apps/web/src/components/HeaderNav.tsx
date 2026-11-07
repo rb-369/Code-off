@@ -18,7 +18,12 @@ import {
   Flame,
   Palette,
   Compass,
+  LogIn,
+  LogOut,
+  UserCheck,
+  ChevronDown,
 } from 'lucide-react';
+import { UserSession, AccountType } from '@code-off/shared';
 import { soundManager } from '../lib/soundManager';
 import { CodeOffLogo } from './CodeOffLogo';
 
@@ -26,10 +31,13 @@ interface HeaderNavProps {
   currentView: 'LANDING' | 'LOBBY' | 'ARENA' | 'TELEMETRY';
   onViewChange: (view: 'LANDING' | 'LOBBY' | 'ARENA' | 'TELEMETRY') => void;
   connected: boolean;
+  user: UserSession;
   username: string;
   trophies: number;
   mmr: number;
   onUpdateUsername: (name: string) => void;
+  onOpenAuth?: (mode?: 'login' | 'register') => void;
+  onLogout?: () => void;
 }
 
 export const THEMES = [
@@ -43,17 +51,22 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   currentView,
   onViewChange,
   connected,
+  user,
   username,
   trophies,
   mmr,
   onUpdateUsername,
+  onOpenAuth,
+  onLogout,
 }) => {
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [nameInput, setNameInput] = useState<string>(username);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [activeTheme, setActiveTheme] = useState<string>('playful-hum');
   const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
+  const [showUserMenu, setShowUserMenu] = useState<boolean>(false);
   const themeMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsMuted(soundManager.isMuted());
@@ -73,20 +86,23 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
     setNameInput(username);
   }, [username]);
 
-  // Click outside to close theme menu
+  // Click outside to close menus
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
         setShowThemeMenu(false);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
     };
-    if (showThemeMenu) {
+    if (showThemeMenu || showUserMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showThemeMenu]);
+  }, [showThemeMenu, showUserMenu]);
 
   const handleSelectTheme = (themeId: string) => {
     setActiveTheme(themeId);
@@ -247,55 +263,137 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           </div>
 
           {/* Player Stats & Handle */}
-          <div className="flex items-center gap-2 bg-paper-2 border border-rule shadow-sm rounded-pill py-1 px-3">
-            {/* Rank Tier Badge */}
-            <span
-              suppressHydrationWarning
-              className={`pill-badge text-xs font-bold flex items-center gap-1 ${tier.badgeClass}`}
-            >
-              <TierIcon className="w-3 h-3 text-trophy" />
-              <span>{tier.name}</span>
-            </span>
-
-            {/* Editable Handle */}
-            {isEditingName ? (
-              <div className="flex items-center gap-1">
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
-                  className="bg-paper text-ink text-xs px-2 py-0.5 rounded-pill border border-accent outline-none w-24 font-bold"
-                  autoFocus
-                />
-                <button
-                  onClick={handleSaveName}
-                  className="p-1 text-accent hover:text-ink transition-colors"
-                  title="Save handle"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div
-                onClick={() => {
-                  setNameInput(username);
-                  setIsEditingName(true);
-                }}
-                className="flex items-center gap-1 text-xs font-bold text-ink cursor-pointer hover:text-accent2 transition-colors"
-                title="Click to change handle"
+          <div className="relative" ref={userMenuRef}>
+            <div className="flex items-center gap-2 bg-paper-2 border border-rule shadow-sm rounded-pill py-1 px-3">
+              {/* Rank Tier Badge */}
+              <span
+                suppressHydrationWarning
+                className={`pill-badge text-xs font-bold flex items-center gap-1 ${tier.badgeClass}`}
               >
-                <span className="truncate max-w-[100px]" suppressHydrationWarning>{username}</span>
-                <Edit2 className="w-3 h-3 text-ink-muted" />
+                <TierIcon className="w-3 h-3 text-trophy" />
+                <span>{tier.name}</span>
+              </span>
+
+              {/* Handle Display */}
+              {user.accountType === AccountType.REGISTERED ? (
+                <button
+                  type="button"
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center gap-1 text-xs font-bold text-ink hover:text-accent2 transition-colors cursor-pointer"
+                  title="View account profile"
+                >
+                  <UserCheck className="w-3.5 h-3.5 text-status-success shrink-0" />
+                  <span className="truncate max-w-[110px]" suppressHydrationWarning>{user.username}</span>
+                  <ChevronDown className="w-3 h-3 text-ink-muted" />
+                </button>
+              ) : isEditingName ? (
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
+                    className="bg-paper text-ink text-xs px-2 py-0.5 rounded-pill border border-accent outline-none w-24 font-bold"
+                    autoFocus
+                  />
+                  <button
+                    onClick={handleSaveName}
+                    className="p-1 text-accent hover:text-ink transition-colors"
+                    title="Save handle"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  onClick={() => {
+                    setNameInput(username);
+                    setIsEditingName(true);
+                  }}
+                  className="flex items-center gap-1 text-xs font-bold text-ink cursor-pointer hover:text-accent2 transition-colors"
+                  title="Click to change handle"
+                >
+                  <span className="truncate max-w-[100px]" suppressHydrationWarning>{username}</span>
+                  <Edit2 className="w-3 h-3 text-ink-muted" />
+                </div>
+              )}
+
+              {/* Trophy Count */}
+              <div className="flex items-center gap-1.5 pl-2 border-l border-rule text-xs font-bold text-trophy">
+                <Trophy className="w-3.5 h-3.5" />
+                <span className="telemetry-num" suppressHydrationWarning>{trophies}</span>
+              </div>
+            </div>
+
+            {/* Registered User Dropdown Menu */}
+            {showUserMenu && user.accountType === AccountType.REGISTERED && (
+              <div className="absolute right-0 top-full mt-2 w-64 rounded-[14px] bg-paper-2 border border-rule-2 shadow-elevated p-3 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="pb-2.5 border-b border-rule">
+                  <div className="text-xs font-bold text-ink flex items-center justify-between">
+                    <span>{user.username}</span>
+                    <span className="pill-badge badge-sky text-[10px] font-mono">
+                      {user.oauthProvider ? user.oauthProvider.toUpperCase() : 'VERIFIED'}
+                    </span>
+                  </div>
+                  {user.email && (
+                    <div className="text-[11px] text-ink-muted truncate mt-0.5">{user.email}</div>
+                  )}
+                </div>
+
+                <div className="py-2.5 space-y-1.5 text-xs border-b border-rule font-medium">
+                  <div className="flex items-center justify-between text-ink-2">
+                    <span className="text-ink-muted">Trophies</span>
+                    <span className="font-bold text-trophy font-mono">{user.trophies}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-ink-2">
+                    <span className="text-ink-muted">Elo MMR</span>
+                    <span className="font-bold text-ink font-mono">{user.mmr}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-ink-2">
+                    <span className="text-ink-muted">Tier</span>
+                    <span className="font-bold text-ink">{tier.name}</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      onLogout?.();
+                    }}
+                    className="w-full py-1.5 px-2.5 rounded-[8px] text-xs font-bold text-status-error hover:bg-status-error/10 transition-colors flex items-center justify-between"
+                  >
+                    <span>Log Out</span>
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             )}
-
-            {/* Trophy Count */}
-            <div className="flex items-center gap-1.5 pl-2 border-l border-rule text-xs font-bold text-trophy">
-              <Trophy className="w-3.5 h-3.5" />
-              <span className="telemetry-num" suppressHydrationWarning>{trophies}</span>
-            </div>
           </div>
+
+          {/* Guest Auth CTAs (Sign In / Sign Up) */}
+          {user.accountType === AccountType.GUEST && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenAuth?.('login')}
+                className="btn-secondary !py-1 !px-2.5 text-xs font-bold flex items-center gap-1.5"
+                title="Sign in to save your Elo rank and match history"
+              >
+                <LogIn className="w-3.5 h-3.5 text-accent2" />
+                <span>Sign in</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth?.('register')}
+                className="hidden sm:flex btn-primary !py-1 !px-3 text-xs font-bold items-center gap-1.5 shadow-sm"
+                title="Create free account"
+              >
+                <span>Sign up</span>
+              </button>
+            </div>
+          )}
 
           {/* Sound FX Toggle */}
           <button

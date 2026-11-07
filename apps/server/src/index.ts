@@ -5,6 +5,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { SOCKET_EVENTS } from '@code-off/shared';
 import { submissionRouter } from './routes/submissionRoutes';
+import { authRouter } from './routes/authRoutes';
 import { judgeService } from './services/judgeService';
 import { rateLimiter, submissionRateLimiter } from './services/submissionRateLimiter';
 import { ALLOWED_LANGUAGES, JUDGE_LIMITS } from './config/judgeConfig';
@@ -79,6 +80,7 @@ app.get('/health', async (_req: express.Request, res: express.Response) => {
 
 // REST API routes
 app.use('/api', submissionRouter);
+app.use('/api/auth', authRouter);
 
 const server = http.createServer(app);
 

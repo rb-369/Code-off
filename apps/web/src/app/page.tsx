@@ -32,6 +32,7 @@ import { LandingView } from '../components/LandingView';
 import { LobbyView } from '../components/LobbyView';
 import { BattleArena } from '../components/BattleArena';
 import { MatchEndModal } from '../components/MatchEndModal';
+import { AuthModal } from '../components/AuthModal';
 import { CodeOffLogo } from '../components/CodeOffLogo';
 import { useBattleSocket } from '../lib/useBattleSocket';
 
@@ -41,6 +42,16 @@ export default function HomePage() {
   const {
     connected,
     user,
+    token,
+    isAuthenticated,
+    isAuthModalOpen,
+    authModalMode,
+    openAuthModal,
+    closeAuthModal,
+    login,
+    register,
+    loginWithOAuth,
+    logout,
     updateUsername,
     queueStatus,
     activeMatch,
@@ -110,10 +121,13 @@ export default function HomePage() {
         currentView={currentView}
         onViewChange={setCurrentView}
         connected={connected}
+        user={user}
         username={user.username}
         trophies={user.trophies}
         mmr={user.mmr}
         onUpdateUsername={updateUsername}
+        onOpenAuth={openAuthModal}
+        onLogout={logout}
       />
 
       {/* Main Content Area */}
@@ -357,6 +371,16 @@ export default function HomePage() {
           onReturnToLobby={handleReturnToLobby}
         />
       )}
+
+      {/* 5. Authentication Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={closeAuthModal}
+        defaultMode={authModalMode}
+        onLogin={login}
+        onRegister={register}
+        onOAuth={loginWithOAuth}
+      />
     </div>
   );
 }

@@ -88,9 +88,37 @@ export type SocketEventName = typeof SOCKET_EVENTS[keyof typeof SOCKET_EVENTS];
 export interface UserSession {
   id: string;
   username: string;
+  email?: string | null;
+  avatarUrl?: string | null;
+  oauthProvider?: string | null;
   accountType: AccountType;
   trophies: number;
   mmr: number;
+}
+
+export interface AuthResponse {
+  user: UserSession;
+  token: string;
+}
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  username?: string;
+}
+
+export interface LoginPayload {
+  emailOrUsername: string;
+  password: string;
+}
+
+export interface OAuthPayload {
+  provider: 'github' | 'google';
+  email?: string;
+  username?: string;
+  avatarUrl?: string;
+  oauthId?: string;
+  code?: string;
 }
 
 export interface TestCase {
