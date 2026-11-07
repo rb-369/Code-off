@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import {
   Swords,
   Trophy,
@@ -87,43 +88,84 @@ export const LandingView: React.FC<LandingViewProps> = ({
   return (
     <div className="space-y-16 select-none pt-2 pb-12">
       {/* 1. Hero Stage: The Live Duel Workbench */}
-      <section className="space-y-8">
-        <div className="max-w-3xl space-y-4">
-          <div className="flex items-center gap-2.5">
-            <span className="pill-badge badge-orange font-bold">
-              <Zap className="w-3.5 h-3.5" />
-              <span>Real-time code duels</span>
-            </span>
-            <span className="text-xs text-ink-muted font-mono">
-              Authoritative 500ms draw window
-            </span>
+      <section className="space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: Text & CTAs (7 cols) */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span className="pill-badge badge-orange font-bold">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Real-time code duels</span>
+              </span>
+              <span className="text-xs text-ink-muted font-mono">
+                Authoritative 500ms draw window
+              </span>
+            </div>
+
+            <h1 className="hud-display text-3xl sm:text-5xl lg:text-[3.25rem] text-ink font-bold leading-[1.08] tracking-tight">
+              Real-time 1v1 competitive coding duels.
+            </h1>
+
+            <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-normal max-w-xl">
+              Solve algorithmic problems under live fog-of-war telemetry, authoritative 500ms draw arbitration, and seasonal Elo ratings.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onClick={onEnterLobby}
+                className="btn-primary group !py-3.5 !px-6 text-sm font-bold flex items-center gap-2"
+              >
+                <Swords className="w-4 h-4" />
+                <span>Enter battle hub</span>
+                <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover:translate-x-0.5" />
+              </button>
+
+              <button
+                onClick={onStartPractice}
+                className="btn-secondary !py-3.5 !px-5 text-sm font-bold flex items-center gap-2"
+              >
+                <Cpu className="w-4 h-4 text-ink-muted" />
+                <span>Launch solo sandbox</span>
+              </button>
+            </div>
+
+            {/* Quick feature telemetry pills */}
+            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-rule max-w-lg">
+              <div>
+                <div className="text-sm font-mono font-bold text-ink">500ms</div>
+                <div className="text-xs text-ink-muted">Draw window</div>
+              </div>
+              <div>
+                <div className="text-sm font-mono font-bold text-ink">6 Tiers</div>
+                <div className="text-xs text-ink-muted">Bronze to Legend</div>
+              </div>
+              <div>
+                <div className="text-sm font-mono font-bold text-ink">Live Stream</div>
+                <div className="text-xs text-ink-muted">Fog-of-war HUD</div>
+              </div>
+            </div>
           </div>
 
-          <h1 className="hud-display text-3xl sm:text-5xl text-ink font-bold leading-tight">
-            Real-time 1v1 competitive coding duels.
-          </h1>
-
-          <p className="text-sm sm:text-base text-ink-muted leading-relaxed font-normal max-w-2xl">
-            Solve algorithmic problems under live fog-of-war telemetry, authoritative 500ms draw arbitration, and seasonal Elo ratings.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              onClick={onEnterLobby}
-              className="btn-primary group !py-3.5 !px-6 text-sm font-bold flex items-center gap-2"
-            >
-              <Swords className="w-4 h-4" />
-              <span>Enter battle hub</span>
-              <ArrowRight className="w-4 h-4 ml-1 transition-transform group-hover:translate-x-0.5" />
-            </button>
-
-            <button
-              onClick={onStartPractice}
-              className="btn-secondary !py-3.5 !px-5 text-sm font-bold flex items-center gap-2"
-            >
-              <Cpu className="w-4 h-4 text-ink-muted" />
-              <span>Launch solo sandbox</span>
-            </button>
+          {/* Right Column: Hero Visual Image (5 cols) */}
+          <div className="lg:col-span-5 relative flex justify-center">
+            <div className="relative w-full max-w-md lg:max-w-none rounded-[22px] overflow-hidden border border-rule-2 bg-paper-2 shadow-elevated">
+              <Image
+                src="/hero-duel.jpg"
+                alt="Code Off 1v1 Algorithmic Duel Arena"
+                width={640}
+                height={480}
+                priority
+                className="w-full h-auto object-cover aspect-[4/3] rounded-[20px]"
+              />
+              {/* Telemetry status overlay strip */}
+              <div className="absolute bottom-3 left-3 right-3 p-2.5 rounded-[12px] bg-paper-2/95 backdrop-blur-md border border-rule flex items-center justify-between text-xs shadow-sm">
+                <div className="flex items-center gap-2 font-bold text-ink">
+                  <span className="w-2 h-2 rounded-full bg-status-success" />
+                  <span>1v1 Speed Duel Circuit</span>
+                </div>
+                <span className="text-ink-muted font-mono font-bold text-xs">Fog-of-War Active</span>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -117,7 +117,7 @@ export default function HomePage() {
       />
 
       {/* Main Content Area */}
-      <main className="py-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="py-8 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
         {/* Global Socket Error Banner for Non-Arena Views */}
         {socketError && currentView !== 'ARENA' && (
           <div className="mb-4 bg-paper-3 border border-accent rounded-[2px] p-3 flex items-center justify-between text-xs text-accent font-bold animate-in fade-in">

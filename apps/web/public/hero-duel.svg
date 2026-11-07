@@ -1,0 +1,192 @@
+<svg viewBox="0 0 680 520" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto select-none">
+  <defs>
+    <!-- Card Gradients -->
+    <linearGradient id="duelP1Grad" x1="0" y1="0" x2="280" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF7" />
+      <stop offset="100%" stop-color="#FBF7EC" />
+    </linearGradient>
+    <linearGradient id="duelP2Grad" x1="0" y1="0" x2="280" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F8FF" />
+      <stop offset="100%" stop-color="#EBF1FC" />
+    </linearGradient>
+
+    <!-- Solar Gold Accent -->
+    <linearGradient id="solarGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FACC15" />
+      <stop offset="100%" stop-color="#EAB308" />
+    </linearGradient>
+
+    <!-- Electric Sky Accent -->
+    <linearGradient id="skyElectric" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+
+    <!-- Coral Fire -->
+    <linearGradient id="coralFire" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="100%" stop-color="#E11D48" />
+    </linearGradient>
+
+    <!-- Card Shadow -->
+    <filter id="heroShadow" x="-10%" y="-10%" width="125%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#1E1E2F" flood-opacity="0.08" />
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#1E1E2F" flood-opacity="0.04" />
+    </filter>
+
+    <filter id="floatShadow" x="-20%" y="-20%" width="140%" height="150%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1E1E2F" flood-opacity="0.12" />
+    </filter>
+  </defs>
+
+  <!-- Background Ambience Rings -->
+  <circle cx="340" cy="260" r="220" fill="#FEF3C7" fill-opacity="0.25" />
+  <circle cx="340" cy="260" r="160" fill="#E0F2FE" fill-opacity="0.3" />
+
+  <!-- Dueling Sparks / Arena Grid Particles -->
+  <circle cx="210" cy="90" r="4" fill="#F59E0B" fill-opacity="0.8" />
+  <circle cx="470" cy="110" r="5" fill="#38BDF8" fill-opacity="0.8" />
+  <circle cx="160" cy="420" r="3" fill="#EAB308" fill-opacity="0.6" />
+  <circle cx="520" cy="430" r="4" fill="#0284C7" fill-opacity="0.6" />
+  <circle cx="340" cy="60" r="3" fill="#FB7185" fill-opacity="0.7" />
+
+  <!-- LEFT COMBATANT CARD: PLAYER 1 (Solar Gold) -->
+  <g transform="translate(40, 70)" filter="url(#heroShadow)">
+    <rect width="270" height="340" rx="20" fill="url(#duelP1Grad)" stroke="#E5E0D0" stroke-width="1.5" />
+    
+    <!-- Top Header -->
+    <rect x="18" y="20" width="68" height="24" rx="12" fill="#FEF08A" />
+    <text x="52" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="11" fill="#713F12" text-anchor="middle">YOU · P1</text>
+    
+    <circle cx="236" cy="32" r="14" fill="#FEF3C7" />
+    <path d="M236 24 L239 30 L245 31 L241 35 L242 41 L236 38 L230 41 L231 35 L227 31 L233 30 Z" fill="#D97706" />
+
+    <!-- Avatar Shield / Bot -->
+    <rect x="20" y="60" width="56" height="56" rx="16" fill="#FDE047" stroke="#CA8A04" stroke-width="2" />
+    <circle cx="40" cy="84" r="4" fill="#713F12" />
+    <circle cx="56" cy="84" r="4" fill="#713F12" />
+    <path d="M43 96 Q48 101 53 96" stroke="#713F12" stroke-width="2.5" stroke-linecap="round" fill="none" />
+
+    <!-- Player Name & Rating -->
+    <text x="88" y="82" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="15" fill="#1C1917">Operator#9ORU</text>
+    <text x="88" y="102" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="12" fill="#D97706">1,380 Elo · Gold III</text>
+
+    <!-- Mini Code Editor Pane -->
+    <rect x="18" y="132" width="234" height="136" rx="12" fill="#FAF5E8" stroke="#E7E0CC" stroke-width="1" />
+    <!-- Window dots -->
+    <circle cx="32" cy="146" r="3.5" fill="#EF4444" />
+    <circle cx="43" cy="146" r="3.5" fill="#F59E0B" />
+    <circle cx="54" cy="146" r="3.5" fill="#10B981" />
+    <text x="210" y="149" font-family="'JetBrains Mono', monospace" font-size="9" fill="#78716C">TypeScript</text>
+
+    <!-- Simulated Code Syntax -->
+    <g font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="600">
+      <text x="30" y="174" fill="#0284C7">function <tspan fill="#1C1917">twoSum</tspan><tspan fill="#78716C">(nums, t)</tspan> {</text>
+      <text x="42" y="193" fill="#D97706">const <tspan fill="#1C1917">map = new Map();</tspan></text>
+      <text x="42" y="212" fill="#D97706">for <tspan fill="#78716C">(let i = 0; i &lt; n; i++)</tspan> {</text>
+      <text x="54" y="231" fill="#10B981">if (map.has(diff)) return [m, i];</text>
+      <text x="30" y="250" fill="#78716C">}</text>
+    </g>
+
+    <!-- Progress Bar: 4/4 Passed -->
+    <rect x="18" y="284" width="234" height="38" rx="10" fill="#F3ECE0" />
+    <text x="30" y="306" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#1C1917">Test Cases</text>
+    <text x="236" y="306" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="11" fill="#15803D" text-anchor="end">4 / 4 PASSED</text>
+    <rect x="30" y="312" width="210" height="4" rx="2" fill="#E2D9C8" />
+    <rect x="30" y="312" width="210" height="4" rx="2" fill="#22C55E" />
+  </g>
+
+  <!-- RIGHT COMBATANT CARD: RIVAL (Electric Sky / Fog-of-War) -->
+  <g transform="translate(370, 70)" filter="url(#heroShadow)">
+    <rect width="270" height="340" rx="20" fill="url(#duelP2Grad)" stroke="#D4E2F5" stroke-width="1.5" />
+    
+    <!-- Top Header -->
+    <rect x="18" y="20" width="76" height="24" rx="12" fill="#BAE6FD" />
+    <text x="56" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="11" fill="#0369A1" text-anchor="middle">RIVAL · P2</text>
+    
+    <circle cx="236" cy="32" r="14" fill="#E0F2FE" />
+    <path d="M236 24 L239 30 L245 31 L241 35 L242 41 L236 38 L230 41 L231 35 L227 31 L233 30 Z" fill="#0284C7" />
+
+    <!-- Avatar Shield / Bot -->
+    <rect x="20" y="60" width="56" height="56" rx="16" fill="#7DD3FC" stroke="#0284C7" stroke-width="2" />
+    <rect x="34" y="82" width="12" height="6" rx="2" fill="#0C4A6E" />
+    <rect x="50" y="82" width="12" height="6" rx="2" fill="#0C4A6E" />
+    <path d="M40 98 L56 98" stroke="#0C4A6E" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Player Name & Rating -->
+    <text x="88" y="82" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="15" fill="#0F172A">GhostRival#K9X</text>
+    <text x="88" y="102" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="12" fill="#0284C7">1,350 Elo · Challenger</text>
+
+    <!-- Fog-of-War Encrypted Terminal Pane -->
+    <rect x="18" y="132" width="234" height="136" rx="12" fill="#EBF3FC" stroke="#CCE0F5" stroke-width="1" />
+    <circle cx="32" cy="146" r="3.5" fill="#94A3B8" />
+    <circle cx="43" cy="146" r="3.5" fill="#94A3B8" />
+    <circle cx="54" cy="146" r="3.5" fill="#94A3B8" />
+    <text x="210" y="149" font-family="'JetBrains Mono', monospace" font-size="9" fill="#0284C7">FOG-OF-WAR</text>
+
+    <!-- Encrypted Matrix Lines -->
+    <g font-family="'JetBrains Mono', monospace" font-size="10" font-weight="500" fill="#64748B">
+      <text x="30" y="174">[ENC] 7f 3a c9 88 b2 e1 09 a4</text>
+      <text x="30" y="193">[KEYSTROKES] 142 WPM active</text>
+      <text x="30" y="212">[HEAP] 18.2 MB allocated</text>
+      <text x="30" y="231">[COMPILER] Syntax tree valid</text>
+      <text x="30" y="250" fill="#0284C7" font-weight="700">[STATUS] Streaming buffer...</text>
+    </g>
+
+    <!-- Progress Bar: 3/4 Passed -->
+    <rect x="18" y="284" width="234" height="38" rx="10" fill="#E0ECF8" />
+    <text x="30" y="306" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="11" fill="#0F172A">Test Cases</text>
+    <text x="236" y="306" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="11" fill="#0284C7" text-anchor="end">3 / 4 CASES</text>
+    <rect x="30" y="312" width="210" height="4" rx="2" fill="#CBDDF2" />
+    <rect x="30" y="312" width="157" height="4" rx="2" fill="#0284C7" />
+  </g>
+
+  <!-- CENTER CLASH ELEMENT: VS BADGE & CROSSED SWORDS / CODE SLASH -->
+  <g transform="translate(340, 240)" filter="url(#floatShadow)">
+    <!-- Central Hexagon / Circle -->
+    <circle cx="0" cy="0" r="42" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="3" />
+    <circle cx="0" cy="0" r="34" fill="#1E293B" />
+    
+    <!-- Code Bracket Blade 1 (<) -->
+    <path d="M-14 -12 L-24 0 L-14 12" stroke="#FBBF24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    
+    <!-- Code Bracket Blade 2 (>) -->
+    <path d="M14 -12 L24 0 L14 12" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Center Slash (/) -->
+    <path d="M6 -18 L-6 18" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+
+    <!-- VS Text Plaque Below -->
+    <rect x="-24" y="28" width="48" height="20" rx="6" fill="#F59E0B" />
+    <text x="0" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-weight="900" font-size="11" fill="#451A03" text-anchor="middle">VS 1v1</text>
+  </g>
+
+  <!-- FLOATING BADGE 1: SPEED CLOCK -->
+  <g transform="translate(260, 25)" filter="url(#floatShadow)">
+    <rect width="160" height="38" rx="19" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+    <circle cx="22" cy="19" r="10" fill="#EFF6FF" />
+    <circle cx="22" cy="19" r="8" stroke="#0284C7" stroke-width="2" fill="none" />
+    <path d="M22 15 L22 19 L25 19" stroke="#0284C7" stroke-width="2" stroke-linecap="round" />
+    <text x="42" y="24" font-family="'JetBrains Mono', monospace" font-weight="800" font-size="13" fill="#0F172A">14:02.500</text>
+    <rect x="120" y="10" width="30" height="18" rx="9" fill="#DCFCE7" />
+    <text x="135" y="22" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="9" fill="#15803D" text-anchor="middle">LIVE</text>
+  </g>
+
+  <!-- FLOATING BADGE 2: MMR WIN GAIN -->
+  <g transform="translate(90, 440)" filter="url(#floatShadow)">
+    <rect width="170" height="42" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+    <circle cx="24" cy="21" r="12" fill="#FEF3C7" />
+    <text x="24" y="25" font-size="12" text-anchor="middle">🏆</text>
+    <text x="46" y="20" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="12" fill="#15803D">+32 MMR RATING</text>
+    <text x="46" y="33" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="9.5" fill="#64748B">Authoritative victory</text>
+  </g>
+
+  <!-- FLOATING BADGE 3: DRAW WINDOW -->
+  <g transform="translate(420, 440)" filter="url(#floatShadow)">
+    <rect width="170" height="42" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+    <circle cx="24" cy="21" r="12" fill="#E0F2FE" />
+    <path d="M20 17 L28 25 M28 17 L20 25" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" />
+    <text x="46" y="20" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="12" fill="#0369A1">500ms DRAW WINDOW</text>
+    <text x="46" y="33" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="9.5" fill="#64748B">Simultaneous solve guard</text>
+  </g>
+</svg>

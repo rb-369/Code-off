@@ -126,7 +126,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full bg-paper/95 backdrop-blur-md border-b border-rule select-none">
-      <div className="max-w-6xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <div className="max-w-[1440px] mx-auto h-16 px-4 sm:px-8 lg:px-12 flex items-center justify-between gap-3">
         {/* Brand / Logo */}
         <div className="flex items-center gap-6">
           <div
