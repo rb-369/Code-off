@@ -148,7 +148,7 @@ const DEFAULT_USER: UserSession = {
   id: 'usr_guest',
   username: 'Operator#0001',
   accountType: AccountType.GUEST,
-  trophies: 1240,
+  trophies: 0,
   mmr: 1200,
 };
 
@@ -231,7 +231,7 @@ export function useBattleSocket() {
         id: randomId,
         username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
         accountType: AccountType.GUEST,
-        trophies: 1240,
+        trophies: 0,
         mmr: 1200,
       };
       try {
@@ -352,7 +352,7 @@ export function useBattleSocket() {
       id: randomId,
       username: `Operator#${randomId.substring(4, 8).toUpperCase()}`,
       accountType: AccountType.GUEST,
-      trophies: 1240,
+      trophies: 0,
       mmr: 1200,
     };
     setUser(guestUser);

@@ -23,7 +23,7 @@ describe('Auth API & Service', () => {
     expect(res.body.user.email).toBe(testUser.email);
     expect(res.body.user.username).toBe(testUser.username);
     expect(res.body.user.accountType).toBe(AccountType.REGISTERED);
-    expect(res.body.user.trophies).toBe(1200);
+    expect(res.body.user.trophies).toBe(0);
     expect(res.body.token).toBeDefined();
     expect(typeof res.body.token).toBe('string');
 
