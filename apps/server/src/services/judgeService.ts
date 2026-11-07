@@ -199,18 +199,8 @@ export class JudgeService implements JudgeExecutionService {
     // Route to local sandbox if:
     // - No Judge0 API host is configured
     // - In test environment
-    if (!config.apiHost || isTestEnv) {
-      if (isProdEnv) {
-        return {
-          status: SubmissionStatus.JUDGE_ERROR,
-          passedCount: 0,
-          totalCount: params.testCases.length,
-          failedCaseIndex: null,
-          runtimeSec: 0,
-          memoryKb: null,
-          compilerOutput: 'Judge infrastructure unavailable: Local sandbox execution is disabled in production environment.',
-        };
-      }
+    // - Explicitly enabled via ALLOW_LOCAL_SANDBOX
+    if (!config.apiHost || isTestEnv || process.env.ALLOW_LOCAL_SANDBOX === 'true') {
       return this.sandboxRunner.execute(params);
     }
 

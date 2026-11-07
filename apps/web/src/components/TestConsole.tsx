@@ -63,9 +63,17 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
       case SubmissionStatus.COMPILATION_ERROR:
       case 44:
         return (
-          <span className="pill-badge badge-gold flex items-center gap-1.5 font-bold">
+          <span className="pill-badge badge-orange flex items-center gap-1.5 font-bold">
             <AlertOctagon className="w-3.5 h-3.5" />
             <span>Compilation error</span>
+          </span>
+        );
+      case SubmissionStatus.JUDGE_ERROR:
+      case 45:
+        return (
+          <span className="pill-badge badge-orange flex items-center gap-1.5 font-bold">
+            <AlertOctagon className="w-3.5 h-3.5" />
+            <span>Execution engine alert</span>
           </span>
         );
       case SubmissionStatus.RUNNING:
@@ -185,7 +193,7 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
                   <span className="text-sm sm:text-base font-bold mt-0.5 block">
                     {latestSubmission.failedCaseIndex !== null &&
                     latestSubmission.failedCaseIndex !== undefined ? (
-                      <span className="text-accent font-bold">Failed on case <span className="telemetry-num font-mono">#{latestSubmission.failedCaseIndex}</span></span>
+                      <span className="text-status-error font-bold">Failed on case <span className="telemetry-num font-mono">#{latestSubmission.failedCaseIndex}</span></span>
                     ) : (
                       <span className="text-status-success font-bold">100% Passed ✓</span>
                     )}
@@ -209,11 +217,11 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
                       return (
                         <div
                           key={i}
-                          className={`px-2.5 py-1 rounded-[2px] border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors ${
+                          className={`px-2.5 py-1 rounded-[6px] border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors ${
                             isPass
                               ? 'bg-accent2/15 border-accent2 text-accent2'
                               : isFailedFirst
-                              ? 'bg-accent/20 border-accent text-accent'
+                              ? 'bg-status-error/15 border-status-error text-status-error'
                               : 'bg-paper-3 border-rule text-ink-muted'
                           }`}
                         >
@@ -228,12 +236,12 @@ export const TestConsole: React.FC<TestConsoleProps> = ({
 
               {/* Compiler Error / Diagnostics Box */}
               {latestSubmission.compilerOutput && (
-                <div className="border border-accent rounded-[2px] bg-paper-3 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs text-accent font-bold">
-                    <AlertOctagon className="w-4 h-4" />
+                <div className="border border-status-error/30 rounded-[12px] bg-status-error/5 p-4 space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs text-status-error font-bold">
+                    <AlertOctagon className="w-4 h-4 shrink-0" />
                     <span>Compiler diagnostic trace:</span>
                   </div>
-                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-accent bg-paper p-3 rounded-[2px] border border-rule">
+                  <pre className="font-mono text-xs overflow-x-auto whitespace-pre-wrap leading-relaxed text-ink bg-paper p-3.5 rounded-[8px] border border-rule shadow-inner">
                     {latestSubmission.compilerOutput}
                   </pre>
                 </div>
