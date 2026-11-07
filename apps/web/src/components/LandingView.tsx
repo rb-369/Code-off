@@ -157,14 +157,6 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 priority
                 className="w-full h-auto object-cover aspect-[16/10] sm:aspect-[4/3] rounded-[20px]"
               />
-              {/* Telemetry status overlay strip */}
-              <div className="absolute bottom-3 left-3 right-3 p-2.5 rounded-[12px] bg-paper-2/95 backdrop-blur-md border border-rule flex items-center justify-between text-xs shadow-sm">
-                <div className="flex items-center gap-2 font-bold text-ink">
-                  <span className="w-2 h-2 rounded-full bg-status-success" />
-                  <span>1v1 Speed Duel Circuit</span>
-                </div>
-                <span className="text-ink-muted font-mono font-bold text-xs">Anti-Cheat Fog-of-War</span>
-              </div>
             </div>
           </div>
         </div>
