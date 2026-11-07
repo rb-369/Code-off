@@ -89,9 +89,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
     <div className="space-y-16 select-none pt-2 pb-12">
       {/* 1. Hero Stage: The Live Duel Workbench */}
       <section className="space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Text & CTAs (7 cols) */}
-          <div className="lg:col-span-7 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          {/* Left Column: Text & CTAs (6 cols) */}
+          <div className="lg:col-span-6 space-y-5">
             <div className="flex items-center gap-2.5">
               <span className="pill-badge badge-orange font-bold">
                 <Zap className="w-3.5 h-3.5" />
@@ -146,16 +146,16 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Hero Visual Image (5 cols) */}
-          <div className="lg:col-span-5 relative flex justify-center">
-            <div className="relative w-full max-w-md lg:max-w-none rounded-[22px] overflow-hidden border border-rule-2 bg-paper-2 shadow-elevated">
+          {/* Right Column: Hero Visual Image (6 cols - stretched to meet text) */}
+          <div className="lg:col-span-6 relative w-full">
+            <div className="relative w-full rounded-[22px] overflow-hidden border border-rule-2 bg-paper-2 shadow-elevated">
               <Image
                 src="/hero-duel.jpg"
-                alt="Code Off 1v1 Algorithmic Duel Arena"
-                width={640}
+                alt="Code Off 1v1 Human Algorithmic Speed Coding Duel Arena"
+                width={720}
                 height={480}
                 priority
-                className="w-full h-auto object-cover aspect-[4/3] rounded-[20px]"
+                className="w-full h-auto object-cover aspect-[16/10] sm:aspect-[4/3] rounded-[20px]"
               />
               {/* Telemetry status overlay strip */}
               <div className="absolute bottom-3 left-3 right-3 p-2.5 rounded-[12px] bg-paper-2/95 backdrop-blur-md border border-rule flex items-center justify-between text-xs shadow-sm">
@@ -163,7 +163,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                   <span className="w-2 h-2 rounded-full bg-status-success" />
                   <span>1v1 Speed Duel Circuit</span>
                 </div>
-                <span className="text-ink-muted font-mono font-bold text-xs">Fog-of-War Active</span>
+                <span className="text-ink-muted font-mono font-bold text-xs">Anti-Cheat Fog-of-War</span>
               </div>
             </div>
           </div>
